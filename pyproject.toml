@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dawqol"
+description = "The dawqol loader: quality of life features for DAWs, controlled from dawqol.com"
+requires-python = ">=3.9"
+dynamic = ["version"]
+dependencies = [
+    "psutil>=5.9",
+    "pypresence>=4.6",
+    "PySide6-Essentials>=6.8",
+    "websockets>=13",
+    "certifi",
+    "telethon>=1.46,<2",  # auto-send's Telegram: messages go out as the person, from their own computer
+    "cryptg>=0.5",  # Telethon's encryption in C: big files would crawl in pure Python
+    "pyobjc-framework-Quartz>=10; sys_platform == 'darwin'",
+    "pyobjc-framework-Cocoa>=10; sys_platform == 'darwin'",
+]
+
+[project.optional-dependencies]
+build = ["pyinstaller>=6.10"]
+site = ["flask>=3.1"]
+
+[project.gui-scripts]
+dawqol = "dawqol.__main__:main"
+
+[tool.setuptools]
+packages = ["dawqol", "dawqol.backends"]
+
+[tool.setuptools.package-data]
+dawqol = ["plugins.json", "logos.json", "shortcuts.json", "icon.png", "login.png"]
+
+[tool.setuptools.dynamic]
+version = { attr = "dawqol.__version__" }

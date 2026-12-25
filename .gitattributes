@@ -1,0 +1,3 @@
+# Every file stays byte for byte as released, on every computer: no line-end conversion, whatever core.autocrlf says.
+# Otherwise a clone on Windows gets CRLF, and tools/verify.py finds dawqol's files different from those in the program.
+* -text

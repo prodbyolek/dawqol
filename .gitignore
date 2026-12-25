@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+.pytest_cache/
+
+# PyInstaller's output (python -m PyInstaller --noconfirm tools/dawqol.spec)
+/build/
+/dist/

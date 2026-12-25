@@ -1,0 +1,1318 @@
+{
+  "categories": {
+    "synth": {"phrase": "Choosing presets in {plugin}", "keywords": ["synth", "synthesizer"]},
+    "keys": {"phrase": "Playing keys on {plugin}", "keywords": ["piano", "organ", "rhodes", "keys"]},
+    "bass": {"phrase": "Playing bass with {plugin}", "keywords": ["bass"]},
+    "orchestra": {"phrase": "Orchestrating with {plugin}", "keywords": ["orchestra", "orchestral", "strings", "choir"]},
+    "sampler": {"phrase": "Loading sounds in {plugin}", "keywords": ["sampler"]},
+    "chopping": {"phrase": "Chopping samples in {plugin}", "keywords": ["slicer"]},
+    "delay": {"phrase": "Adding Delay with {plugin}", "keywords": ["delay", "echo"]},
+    "reverb": {"phrase": "Adding Reverb with {plugin}", "keywords": ["reverb", "verb", "room", "hall", "plate"]},
+    "eq": {"phrase": "EQing with {plugin}", "keywords": ["eq", "equalizer"]},
+    "resonance": {"phrase": "Taming harshness with {plugin}", "keywords": ["deesser", "esser"]},
+    "compressor": {"phrase": "Adding Compression with {plugin}", "keywords": ["compressor", "comp"]},
+    "gate": {"phrase": "Gating with {plugin}", "keywords": ["gate", "expander"]},
+    "sidechain": {"phrase": "Adding Sidechain with {plugin}", "keywords": ["sidechain", "ducker"]},
+    "limiter": {"phrase": "Pushing loudness with {plugin}", "keywords": ["limiter", "maximizer", "clipper"]},
+    "saturation": {"phrase": "Adding Saturation with {plugin}", "keywords": ["saturation", "saturator", "distortion", "overdrive", "tape", "exciter"]},
+    "lofi": {"phrase": "Adding lo-fi with {plugin}", "keywords": ["lofi", "cassette", "vinyl"]},
+    "modulation": {"phrase": "Adding Movement with {plugin}", "keywords": ["chorus", "flanger", "phaser", "tremolo", "vibrato"]},
+    "glitch": {"phrase": "Glitching with {plugin}", "keywords": ["glitch", "stutter"]},
+    "filter": {"phrase": "Filtering with {plugin}", "keywords": ["filter"]},
+    "width": {"phrase": "Widening the mix with {plugin}", "keywords": ["imager", "widener"]},
+    "vocals": {"phrase": "Tuning vocals with {plugin}", "keywords": ["autotune"]},
+    "mastering": {"phrase": "Mastering with {plugin}", "keywords": ["mastering"]},
+    "metering": {"phrase": "Checking levels in {plugin}", "keywords": ["meter", "analyzer", "loudness", "spectrum", "oscilloscope"]},
+    "voice": {"phrase": "Creating vocals with {plugin}", "keywords": []},
+    "vocalmix": {"phrase": "Mixing vocals with {plugin}", "keywords": ["vocal", "vocals"]},
+    "pitch": {"phrase": "Shifting pitch with {plugin}", "keywords": ["pitch"]},
+    "key": {"phrase": "Finding the key with {plugin}", "keywords": []},
+    "transients": {"phrase": "Shaping transients with {plugin}", "keywords": ["transient"]},
+    "lowend": {"phrase": "Adding low end with {plugin}", "keywords": []},
+    "cleanup": {"phrase": "Cleaning up audio with {plugin}", "keywords": ["denoise", "denoiser", "restoration"]},
+    "guitar": {"phrase": "Dialing in tone with {plugin}", "keywords": ["amp"]},
+    "channel": {"phrase": "Mixing with {plugin}", "keywords": ["channel", "strip"]},
+    "chain": {"phrase": "Building a chain in {plugin}", "keywords": ["rack"]},
+    "monitoring": {"phrase": "Checking the mix in {plugin}", "keywords": []},
+    "drums": {"phrase": "Making drums with {plugin}", "keywords": ["drums", "drumsynth"]},
+    "melody": {"phrase": "Writing melodies with {plugin}", "keywords": []},
+    "vocoder": {"phrase": "Vocoding with {plugin}", "keywords": ["vocoder"]},
+    "editing": {"phrase": "Editing audio in {plugin}", "keywords": []},
+    "automation": {"phrase": "Automating with {plugin}", "keywords": []},
+    "visuals": {"phrase": "Making visuals with {plugin}", "keywords": ["visualizer"]},
+    "other": {"phrase": "Tweaking {plugin}", "keywords": []}
+  },
+  "makers": {
+    "Image-Line": {
+      "synth": ["Sytrus", "Harmor", "Harmless", "FLEX", "3x Osc", "GMS|Groove Machine Synth", "Sakura", "Ogun", "Morphine", "PoiZone", "Toxic Biohazard", "Sawer", "Autogun", "BeepMap", "BooBass", "Fruity DX10", "Kepler", "Kepler Exo", "MiniSynth", "Plucked!", "SimSynth|SimSynth Live", "Transistor Bass", "Wasp", "Wasp XT", "Fruity Granulizer"],
+      "keys": ["FL Keys"],
+      "sampler": ["DirectWave", "Sampler", "FPC", "Slicex", "SoundFont Player|Fruity SoundFont Player", "FL Studio Mobile", "FL Studio Mobile Rack", "FL Studio Mobile Rack FX", "FL Studio|FL Studio VSTi"],
+      "chopping": ["Fruity Slicer", "Wave Traveller"],
+      "delay": ["Fruity Delay", "Fruity Delay Bank", "Multiband Delay"],
+      "reverb": ["Fruity Reeverb", "LuxeVerb", "Fruity Convolver"],
+      "eq": ["Fruity Parametric EQ", "EQUO", "Fruity 7 Band EQ"],
+      "compressor": ["Fruity Compressor", "Maximus", "Fruity Multiband Compressor"],
+      "limiter": ["Fruity Limiter", "Fruity Soft Clipper", "Emphasis", "Emphasizer", "Soundgoodizer"],
+      "saturation": ["Fruity Fast Dist", "Fruity Waveshaper", "Distructor", "Fruity Squeeze", "Fruity Blood Overdrive"],
+      "modulation": ["Vintage Chorus", "Vintage Phaser", "Effector", "Transporter", "Fruity Flangus", "Fruity PanOMatic", "Fruity Chorus", "Fruity Flanger", "Fruity Phaser", "Hyper Chorus"],
+      "glitch": ["Gross Beat", "Fruity Scratcher"],
+      "filter": ["Fruity Love Philter", "Fruity Fast LP", "Fruity Filter", "Fruity Free Filter"],
+      "width": ["Fruity Stereo Enhancer", "Fruity Stereo Shaper"],
+      "vocals": ["Newtone", "Pitcher"],
+      "metering": ["Wave Candy", "Fruity Spectroman", "Fruity dB Meter"],
+      "pitch": ["Frequency Shifter", "Pitch Shifter"],
+      "transients": ["Transient Processor"],
+      "lowend": ["Low Lifter", "Fruity Bass Boost"],
+      "guitar": ["FL Slayer|Slayer", "Hardcore"],
+      "chain": ["Patcher"],
+      "drums": ["BassDrum", "Drumaxx", "Drumpad", "Fruit Kick", "Fruity DrumSynth Live", "Groove Machine"],
+      "vocoder": ["Vocodex", "Fruity Vocoder"],
+      "editing": ["Edison", "Newtime"],
+      "automation": ["Control Surface", "Dashboard", "Fruity Envelope Controller", "Fruity Formula Controller", "Fruity Keyboard Controller", "Fruity Peak Controller", "Fruity X-Y Controller", "Fruity X-Y-Z Controller", "Fruity Voltage Controller"],
+      "visuals": ["ZGameEditor Visualizer", "Fruity Video Player"],
+      "other": ["Frequency Splitter", "Fruity Balance", "Fruity Big Clock", "Fruity Center", "Fruity Dance", "Fruity HTML NoteBook", "Fruity LSD", "Fruity Mute", "Fruity NoteBook", "Fruity Phase Inverter", "Fruity Send", "MIDI Out", "Razer Chroma", "ReWired", "Tuner", "VFX Color Mapper", "VFX Envelope", "VFX Key Mapper", "VFX Keyboard Splitter", "VFX Level Scaler", "VFX Script", "VFX Sequencer"]
+    },
+    "Xfer Records": {
+      "synth": ["Serum"],
+      "compressor": ["OTT"],
+      "sidechain": ["LFOTool"],
+      "modulation": ["Dimension Expander"],
+      "drums": ["Nerve"],
+      "melody": ["Cthulhu"]
+    },
+    "Native Instruments": {
+      "synth": ["Massive", "Massive X", "Massive XL", "FM8", "Absynth", "Monark", "Razor", "Super 8", "Super Star Saw", "Retro Machines", "Skanner XT", "Pro-53", "Playbox", "TRK-01", "Pharlight", "Straylight", "Ashlight"],
+      "keys": ["Noire", "Una Corda", "The Giant", "The Grandeur", "The Maverick", "The Gentleman", "Alicia's Keys"],
+      "sampler": ["Kontakt|Kontakt Player", "Reaktor|Reaktor Player", "Battery", "Maschine", "Komplete Kontrol"],
+      "delay": ["Replika", "Replika XT", "Psyche Delay"],
+      "reverb": ["Raum", "RC 24", "RC 48", "Reflektor"],
+      "eq": ["Solid EQ", "Passive EQ", "Enhanced EQ"],
+      "compressor": ["Solid Bus Comp", "Supercharger", "Supercharger GT", "VC 76", "VC 2A", "VC 160", "Vari Comp", "Solid Dynamics"],
+      "saturation": ["Driver", "Dirt", "Bite", "Freak"],
+      "modulation": ["Choral", "Flair", "Phasis"],
+      "glitch": ["Molekular", "The Finger"],
+      "transients": ["Transient Master"],
+      "guitar": ["Guitar Rig"],
+      "vocoder": ["The Mouth"]
+    },
+    "Arturia": {
+      "synth": ["Pigments", "Analog Lab|Analog Lab V|Analog Lab Pro", "Mini V|MiniMoog V", "Modular V", "ARP 2600 V", "CS-80 V", "Jup-8 V", "Jun-6 V", "Prophet V|Prophet-5 V", "Prophet-VS V", "DX7 V", "CZ V", "SQ80 V", "OP-Xa V", "SEM V", "Matrix-12 V", "Synclavier V", "CMI V", "Emulator II V", "Buchla Easel V", "Synthi V", "Synthx V", "KORG MS-20 V|MS-20 V", "MiniFreak V", "MiniBrute V", "Acid V", "Solina V|Solina", "Augmented Strings", "Augmented Voices", "Augmented Brass", "Augmented Woodwinds", "Augmented Mallets", "Augmented Yangtze", "Augmented Persia", "Pure LoFi"],
+      "keys": ["Piano V", "Clavinet V", "CP-70 V", "Stage-73 V", "Wurli V", "B-3 V", "Farfisa V", "Mellotron V", "VOX Continental V", "Augmented Grand Piano"],
+      "bass": ["Pure Sub"],
+      "delay": ["Delay TAPE-201", "Delay BRIGADE|Delay MEMORY BRIGADE", "Delay ETERNITY"],
+      "reverb": ["Efx AMBIENT", "Rev PLATE-140", "Rev INTENSITY", "Rev SPRING-636", "Rev LX-24"],
+      "eq": ["EQ SITRAL-295"],
+      "compressor": ["Comp FET-76", "Comp VCA-65", "Comp TUBE-STA", "Comp DIODE-609", "Bus FORCE", "Bus PEAK"],
+      "saturation": ["Dist COLDFIRE", "Dist TUBE-CULTURE", "Dist OPAMP-21", "Bus EXCITER-104", "Tape J-37"],
+      "lofi": ["Tape MELLO-FI"],
+      "modulation": ["Chorus JUN-6", "Chorus DIMENSION-D", "Flanger BL-20", "Phaser BI-TRON"],
+      "glitch": ["Efx FRAGMENTS", "Efx MOTIONS", "Efx REFRACT"],
+      "filter": ["Filter MINI|Mini-Filter", "Filter M12|M12-Filter", "Filter SEM|SEM-Filter", "Filter MS-20"],
+      "pitch": ["Pitch SHIFTER-910"],
+      "transients": ["Bus TRANSIENT"],
+      "channel": ["Pre 1973", "Pre TridA", "Pre V76", "Mix DRUMS", "Mix VOCALS"],
+      "drums": ["Spark"],
+      "vocoder": ["Vocoder V"]
+    },
+    "FabFilter": {
+      "synth": ["FabFilter Twin|Twin", "FabFilter One|One"],
+      "delay": ["FabFilter Timeless|Timeless"],
+      "reverb": ["FabFilter Pro-R|Pro-R"],
+      "eq": ["FabFilter Pro-Q|Pro-Q"],
+      "resonance": ["FabFilter Pro-DS|Pro-DS"],
+      "compressor": ["FabFilter Pro-C|Pro-C", "FabFilter Pro-MB|Pro-MB"],
+      "gate": ["FabFilter Pro-G|Pro-G"],
+      "limiter": ["FabFilter Pro-L|Pro-L"],
+      "saturation": ["FabFilter Saturn|Saturn"],
+      "filter": ["FabFilter Volcano|Volcano", "FabFilter Simplon|Simplon", "FabFilter Micro|Micro"]
+    },
+    "Waves": {
+      "synth": ["CODEX", "Element", "Flow Motion", "OVox Instrument"],
+      "keys": ["Clavinet", "Electric Grand 80", "Electric 200", "Electric 88", "Grand Rhapsody"],
+      "bass": ["Bass Fingers", "Bass Slapper"],
+      "sampler": ["CR8 Sampler|CR8", "COSMOS|COSMOS Sample Finder"],
+      "delay": ["H-Delay", "CLA EchoSphere", "MannyM Delay", "SuperTap|SuperTap 2|SuperTap 6", "Colour Bass Delay"],
+      "reverb": ["H-Reverb", "RVerb|Renaissance Reverb", "TrueVerb", "Atlas Reverb", "IR1", "IR-L", "IRLive", "Abbey Road Chambers", "Abbey Road Plates", "Magma Springs", "Space Rider", "Lofi Space", "MannyM Reverb", "OneKnob Wetter", "R360", "IR360"],
+      "eq": ["H-EQ", "REQ|Renaissance EQ", "Q10|Q1|Q2|Q3|Q4|Q6|Q8", "Q-Clone", "F6", "GEQ|GEQ Classic|GEQ Modern", "LinEQ", "EMO-Q4", "EMO-F2", "API-550", "API-560", "VEQ3", "VEQ4", "PuigTec|PuigTec EQP1A|PuigTec MEQ5", "Kramer HLS", "Scheps 73", "SSLEQ", "TRACT|TRACT LinPhase|TRACT Measure|TRACT SPL Meter", "Curves AQ", "Curves Resolve", "Abbey Road RS56", "Abbey Road The King's Microphones", "MannyM EQ", "OneKnob Brighter", "OneKnob Phatter"],
+      "resonance": ["RDeEsser|Renaissance DeEsser", "Sibilance", "Curves Equator", "DeEsser"],
+      "compressor": ["CLA-76", "CLA-2A", "CLA-3A", "RCompressor|R-Comp|Renaissance Compressor", "H-Comp", "VComp", "SSLComp|SSL G-Master Buss Compressor", "C1", "C4", "C6", "C360", "MV360", "Spherix Compressor", "API-2500", "dbx-160", "DPR-402", "PuigChild", "Kramer PIE", "LinMB", "MV2", "MaxxVolume", "EMO-D5", "Renaissance Axx|RenAxx", "Abbey Road RS124", "Magma StressBox", "IDX Intelligent Dynamics|IDX Live Intelligent Dynamics", "Scheps Parallel Particles", "MannyM TripleD", "MannyM Tone Shaper", "OneKnob Pressure", "BSS DPR-402"],
+      "gate": ["C1 gate", "PSE"],
+      "sidechain": ["OneKnob Pumper"],
+      "limiter": ["L1", "L2", "L3", "L3-16", "L4 Ultramaximizer", "L360", "Spherix Limiter", "IMPusher", "OneKnob Louder"],
+      "saturation": ["J37 Tape|Abbey Road J37 Tape", "Kramer Tape", "Abbey Road Saturator", "Aphex Vintage Exciter", "Berzerk Distortion", "MannyM Distortion", "Magma BB Tubes", "Magma Lil Tube", "MDMX|MDMX Fuzz|MDMX OverDrive|MDMX Screamer", "NLS|NLS Channel|NLS Buss", "Vitamin", "OneKnob Driver"],
+      "lofi": ["Retro Fi", "Abbey Road Vinyl"],
+      "modulation": ["MetaFlanger", "MondoMod", "Kaleidoscopes", "Enigma", "Brauer Motion", "Doppler", "Abbey Road Reel ADT", "MultiMod Rack"],
+      "filter": ["MetaFilter", "OneKnob Filter"],
+      "width": ["Doubler", "S1", "PS22", "Spreader", "Center", "S360 Imager", "S360 Panner", "UM225", "UM226"],
+      "vocals": ["Waves Tune|Waves Tune Real-Time|Waves Tune LT"],
+      "mastering": ["Abbey Road TG Mastering", "CLA MixDown", "GW MixCentric", "Maserati GRP", "Saphira"],
+      "metering": ["PAZ|PAZ Frequency|PAZ Meters|PAZ Position", "Waves VU Meter|VU Meter", "Dorrough", "WLM", "Abbey Road TG Meter Bridge"],
+      "vocalmix": ["CLA Vocals", "JJP-Vocals", "Butch Vig Vocals", "Maserati VX1", "EKramer VC", "GW VoiceCentric", "Vocal Rider", "RVox|Renaissance Vox", "Silk Vocal", "Sync Vx"],
+      "pitch": ["SoundShifter", "UltraPitch", "Torque", "Vocal Bender", "Waves Harmony"],
+      "key": ["Key Detector"],
+      "transients": ["Smack Attack", "TransX", "Transmitter"],
+      "lowend": ["RBass|Renaissance Bass", "MaxxBass", "LFE360", "LoAir", "Submarine"],
+      "cleanup": ["Clarity Vx", "Clarity Vx DeReverb", "NS1", "X-Noise", "Z-Noise", "X-Click", "X-Crackle", "X-Hum", "W43", "WNS", "DeBreath", "X-FDBK", "Feedback Hunter"],
+      "guitar": ["GTR|GTR3|GTR Solo|GTR Tool Rack|GTR Amp|GTR Stomp|GTR Tuner", "PRS|PRS SuperModels|PRS Archon|PRS Dallas|PRS V9", "Voltage Amps", "CLA Guitars", "JJP-Guitars", "EKramer GT", "Maserati GTi", "Maserati ACG"],
+      "channel": ["SSL E-Channel", "SSL G-Channel", "SSL EV2", "SSLChannel", "Scheps Omni Channel", "RChannel|Renaissance Channel", "AudioTrack", "CLA MixHub", "M360 Manager", "M360 Mixdown", "Magma Channel Strip", "Abbey Road TG12345|Abbey Road EMI TG12345", "Abbey Road REDD", "Bass Rider", "Playlist Rider", "CLA Bass", "CLA Drums", "CLA Effects", "CLA Epic", "CLA Unplugged", "JJP-Bass", "JJP-Drums", "JJP-Cymb-Perc", "JJP-Strings-Keys", "EKramer BA", "EKramer DR", "EKramer FX", "Maserati B72", "Maserati DRM", "Maserati HMX", "GW PianoCentric", "GW ToneCentric"],
+      "chain": ["StudioRack", "StudioVerse"],
+      "monitoring": ["Nx|Nx Ambisonics", "CLA Nx", "Nx Germano Studios", "Nx Ocean Way Nashville", "Abbey Road Studio 3"],
+      "vocoder": ["Morphoder", "OVox"],
+      "other": ["InPhase", "InTrigger", "Immersive Wrapper", "B360", "IDR360", "EMO-Generator", "Q-Capture", "Sub Align", "Waves Gemstones", "Waves Stream"]
+    },
+    "2CAudio": {
+      "reverb": ["Aether", "Breeze", "B2"],
+      "modulation": ["Kaleidoscope"],
+      "width": ["Precedence"]
+    },
+    "4Front": {
+      "keys": ["TruePianos"]
+    },
+    "A.O.M.": {
+      "eq": ["tranQuilizr"],
+      "limiter": ["Invisible Limiter|Invisible Limiter G2|Invisible Limiter G3"],
+      "width": ["Stereo Imager D"]
+    },
+    "Aberrant DSP": {
+      "reverb": ["Lair"],
+      "compressor": ["ShapeShifter"],
+      "lofi": ["SketchCassette|SketchCassette II"],
+      "glitch": ["Digitalis"]
+    },
+    "Accentize": {
+      "reverb": ["Accentize Chameleon|Chameleon"],
+      "eq": ["SpectralBalance"],
+      "cleanup": ["dxRevive|dxRevive Pro", "DeRoom|DeRoom Pro", "VoiceGate"]
+    },
+    "Accusonus": {
+      "chopping": ["Regroover|Regroover Pro"],
+      "cleanup": ["ERA De-Esser|ERA Noise Remover|ERA Reverb Remover|ERA Voice Leveler|ERA Bundle"],
+      "drums": ["Beatformer"]
+    },
+    "ACE Studio": {
+      "voice": ["ACE Bridge|ACE Studio"]
+    },
+    "Acon Digital": {
+      "reverb": ["Verberate"],
+      "cleanup": ["Acon DeNoise", "Acon DeVerberate|DeVerberate", "Acon DeHum", "Acon DeClick", "Acon DeClip", "Extract Dialogue"]
+    },
+    "Acustica Audio": {
+      "eq": ["Acustica Ivory", "Acustica Coral"],
+      "compressor": ["Acustica El Rey|El Rey"],
+      "channel": ["Acustica Sand", "Acustica Pink", "Acustica Purple", "Acustica Taupe", "Acustica Ultramarine", "Acustica Cream", "Acustica Amber", "Acustica Aquamarine", "Acustica Crimson", "Nebula"]
+    },
+    "AIR Music Technology": {
+      "synth": ["Xpand!2", "Hybrid", "Loom", "Vacuum|Vacuum Pro", "The Riser", "Jura", "AIR Fabric XL", "AIR OPx-4"],
+      "keys": ["Velvet EP", "DB-33", "Mini Grand"],
+      "sampler": ["Structure|Structure Free", "Transfuser"],
+      "delay": ["AIR Dynamic Delay", "AIR Multi-Delay", "AIR Psyche Delay"],
+      "reverb": ["AIR Reverb", "AIR Spring Reverb", "AIR Non-Linear Reverb"],
+      "modulation": ["AIR Chorus", "AIR Flanger", "AIR Phaser", "AIR Frequency Shifter", "AIR Filter Gate", "AIR Flavor Pro|AIR Flavour Pro"],
+      "glitch": ["AIR Half Speed"],
+      "guitar": ["Eleven|Eleven Free", "SansAmp PSA-1"],
+      "drums": ["Strike", "Boom"]
+    },
+    "Ample Sound": {
+      "bass": ["Ample Bass|ABP|ABJ|ABA|ABU|AMR|ABMR5|ABY"],
+      "guitar": ["Ample Guitar|AGM|AGF|AGT|AGL|AGLP|AGSC|AGG|AME|AGTC|AGSH|AGE|AGP", "Ample Ethno Ukulele|AEU|AEB"]
+    },
+    "Antares": {
+      "vocals": ["Auto-Tune|Auto-Tune Access|Auto-Tune Artist|Auto-Tune EFX|Auto-Tune Pro|Auto-Tune Pro X|Auto-Tune Hybrid"],
+      "voice": ["Harmony Engine", "AVOX CHOIR|CHOIR"],
+      "vocalmix": ["Vocal De-Esser|AVOX Sybil|Sybil", "Auto-Tune Vocal EQ|Vocal EQ", "Auto-Tune Vocal Compressor|Vocal Compressor", "Auto-Tune Vocal Reverb|Vocal Reverb", "Auto-Tune SlicEQ|SlicEQ", "AVOX Aspire|Aspire", "AVOX Duo|Antares Duo", "AVOX Punch|Antares Punch", "AVOX Warm|Antares Warm", "AVOX Throat|Antares Throat", "Auto-Tune Mic Mod|Mic Mod"],
+      "pitch": ["Mutator|AVOX Mutator"],
+      "key": ["Auto-Key"],
+      "vocoder": ["Auto-Tune Vocodist|Vocodist|Antares Articulator|Articulator"]
+    },
+    "Applied Acoustics Systems": {
+      "synth": ["Chromaphone", "Ultra Analog VA|Ultra Analog", "String Studio VS|String Studio", "AAS Player", "Tassman", "Multiphonics CV|Multiphonics"],
+      "keys": ["Lounge Lizard EP|Lounge Lizard"],
+      "delay": ["Objeq Delay"],
+      "guitar": ["Strum GS|Strum"]
+    },
+    "ArtsAcoustic": {
+      "synth": ["BigRock"],
+      "reverb": ["ArtsAcoustic Reverb"]
+    },
+    "Auburn Sounds": {
+      "compressor": ["Lens", "Couture", "Selene"],
+      "width": ["Panagement"],
+      "vocals": ["Graillon"],
+      "pitch": ["Inner Pitch"]
+    },
+    "Audio Assault": {
+      "guitar": ["ReAmp Studio", "Amp Locker"]
+    },
+    "Audio Damage": {
+      "synth": ["Quanta", "Continua", "Phosphor", "Axon"],
+      "chopping": ["Replicant"],
+      "delay": ["Dubstation"],
+      "reverb": ["Eos"],
+      "saturation": ["Kombinat", "Grind"],
+      "modulation": ["Enso"],
+      "filter": ["Filterstation"],
+      "pitch": ["Discord"]
+    },
+    "Audio Ease": {
+      "reverb": ["Altiverb"],
+      "lofi": ["Speakerphone"],
+      "monitoring": ["360pan suite"]
+    },
+    "Audiomodern": {
+      "gate": ["Gatelab", "Panflow"],
+      "filter": ["Filterstep"],
+      "melody": ["Riffer", "Chordjam", "Playbeat", "Loopmix", "Soundbox"]
+    },
+    "Audionamix": {
+      "cleanup": ["Instant Dialogue Cleaner|IDC"],
+      "editing": ["XTRAX STEMS"]
+    },
+    "AudioThing": {
+      "delay": ["Outer Space"],
+      "reverb": ["Fog Convolver", "Springs", "Things Texture"],
+      "saturation": ["Type A", "Gong Amp"],
+      "lofi": ["Reels", "Vinyl Strip", "Wires", "Speakers", "Noises"],
+      "modulation": ["Things Motor", "Frostbite", "Phase Motion"],
+      "filter": ["Valve Filter VF-1", "Dub Filter"],
+      "drums": ["miniBit", "Hand Clapper"]
+    },
+    "BABY Audio": {
+      "synth": ["BA-1", "Atoms", "Grainferno"],
+      "delay": ["Comeback Kid", "Magic Dice"],
+      "reverb": ["Crystalline", "Spaced Out"],
+      "resonance": ["Smooth Operator|Smooth Operator Pro"],
+      "compressor": ["IHNY|IHNY-2"],
+      "saturation": ["TAIP"],
+      "lofi": ["Super VHS|Super VHS FREE"],
+      "modulation": ["Transit", "Magic Switch", "HyperWarp"],
+      "vocals": ["Humanoid"],
+      "transients": ["Parallel Aggressor"],
+      "drums": ["Tekno"]
+    },
+    "Black Rooster Audio": {
+      "reverb": ["RO-GOLD", "RO-SPR"],
+      "eq": ["VEQ-1P", "VEQ-5", "VHL-3C"],
+      "compressor": ["VLA-2A", "VLA-3A", "VLA-FET", "BlackAsh SC-5"],
+      "limiter": ["OLA-20"],
+      "saturation": ["MAGNETITE"]
+    },
+    "Boz Digital Labs": {
+      "eq": ["The Hoser"],
+      "limiter": ["Big Clipper"],
+      "width": ["Pan Knob", "Mongoose"],
+      "transients": ["Transgressor", "Big Beautiful Door"],
+      "lowend": ["Sasquatch Kick Machine|Sasquatch"]
+    },
+    "Brainworx": {
+      "synth": ["bx_oberhausen"],
+      "eq": ["bx_digital", "bx_hybrid", "bx_dynEQ", "bx_cleansweep", "bx_refinement", "bx_2098 EQ"],
+      "compressor": ["bx_townhouse Buss Compressor|bx_townhouse", "bx_opto", "bx_glue"],
+      "limiter": ["bx_limiter|bx_limiter True Peak"],
+      "saturation": ["bx_saturator", "bx_blackdist2"],
+      "width": ["bx_stereomaker", "bx_shredspread", "bx_panEQ", "bx_control"],
+      "vocals": ["bx_crispytuner"],
+      "mastering": ["bx_masterdesk|bx_masterdesk Pro|bx_masterdesk True Peak"],
+      "lowend": ["bx_boom", "bx_subsynth|bx_subfilter"],
+      "guitar": ["bx_rockrack", "bx_bassdude", "bx_megasingle", "bx_megadual", "bx_yellowdrive", "bx_greenscreamer", "ENGL E646 VS", "ENGL E765 RT", "Friedman BE100", "Friedman DS40", "Diezel Herbert", "Diezel VH4", "Fuchs Overdrive Supreme 50", "Chandler GAV19T"],
+      "channel": ["bx_console N|bx_console Neve", "bx_console E|bx_console SSL 4000 E", "bx_console G|bx_console SSL 4000 G", "bx_console SSL 9000 J", "bx_console Focusrite SC", "bx_console AMEK 200", "bx_console AMEK 9099"]
+    },
+    "Cableguys": {
+      "synth": ["Curve"],
+      "reverb": ["ReverbShaper"],
+      "compressor": ["CompressorShaper"],
+      "sidechain": ["Kickstart", "VolumeShaper"],
+      "saturation": ["DriveShaper", "CrushShaper", "NoiseShaper"],
+      "modulation": ["ShaperBox", "PanShaper", "WidthShaper", "MidiShaper", "PanCake", "LiquidShaper"],
+      "glitch": ["HalfTime", "TimeShaper", "PitchShaper", "TimeStop"],
+      "filter": ["FilterShaper|FilterShaper Core|FilterShaper XL"],
+      "drums": ["SnapBack"]
+    },
+    "Caelum Audio": {
+      "sidechain": ["Smoov"],
+      "limiter": ["Schlap"],
+      "saturation": ["Beef"],
+      "lofi": ["Tape Cassette|Tape Cassette 2"],
+      "modulation": ["Choric", "Flux|Flux Pro"]
+    },
+    "Cakewalk": {
+      "synth": ["Z3TA+", "Rapture|Rapture Pro", "Dimension Pro"]
+    },
+    "CamelAudio": {
+      "synth": ["Alchemy"],
+      "compressor": ["CamelPhat"],
+      "saturation": ["CamelCrusher"],
+      "modulation": ["CamelSpace"]
+    },
+    "Celemony": {
+      "vocals": ["Melodyne|Melodyne Player|Melodyne Studio|Melodyne Editor|Melodyne Assistant|Melodyne Essential"]
+    },
+    "Cherry Audio": {
+      "synth": ["Voltage Modular", "DCO-106", "CA2600", "Memorymode", "Elka-X", "Polymode", "Quadra", "Mercury-4", "Mercury-6", "Dreamsynth", "Sines", "Eight Voice", "Surrealistic MG-1", "GX-80", "PS-3300", "Miniverse", "Octave Cat", "P-10", "Harmonia", "Synthesizer Expander Module", "Lowdown", "Chroma", "Crumar Spirit", "Trident Mk III"],
+      "keys": ["Wurlybird 140B"],
+      "delay": ["Stardust 201|Stardust 201 Tape Echo"],
+      "reverb": ["Galactic Reverb"],
+      "modulation": ["Rackmode Graphic EQ", "Rackmode Phaser"],
+      "drums": ["CR-78", "KR-55C"]
+    },
+    "Cinesamples": {
+      "orchestra": ["Musio"]
+    },
+    "Cradle": {
+      "sampler": ["State Machine"],
+      "mastering": ["The God Particle"]
+    },
+    "CWITEC": {
+      "sampler": ["TX16Wx|TX16Wx Software Sampler"]
+    },
+    "Cymatics": {
+      "synth": ["Cymatics Quake"],
+      "delay": ["Cymatics Memory"],
+      "reverb": ["Cymatics Space"],
+      "saturation": ["Cymatics Diablo"],
+      "lofi": ["Cymatics Origin"]
+    },
+    "Cytomic": {
+      "compressor": ["The Glue"],
+      "saturation": ["The Scream"],
+      "filter": ["The Drop"]
+    },
+    "D16 Group": {
+      "synth": ["LuSH-101", "LuSH-2", "Phoscyon"],
+      "delay": ["Sigmund", "Repeater Delay", "Tekturon"],
+      "reverb": ["Toraverb", "Spacerek"],
+      "limiter": ["Frontier"],
+      "saturation": ["Devastor", "Redoptor", "Decimort"],
+      "modulation": ["Syntorus", "Fazortan", "Godfazer"],
+      "drums": ["Drumazon", "Nepheton", "Nithonat", "PunchBOX"],
+      "eq": ["Pulsatec"]
+    },
+    "Dada Life": {
+      "compressor": ["Sausage Fattener"],
+      "modulation": ["Endless Smile"]
+    },
+    "Dawesome": {
+      "synth": ["Dawesome Abyss", "Dawesome Novum", "KULT", "Zyklop", "MYTH"],
+      "modulation": ["LOVE"]
+    },
+    "Decent Samples": {
+      "sampler": ["Decent Sampler"]
+    },
+    "Denise Audio": {
+      "reverb": ["Perfect Room", "Perfect Plate|Perfect Plate XL"],
+      "saturation": ["Bad Tape", "God Mode|God Mode Limiter"],
+      "filter": ["Motion Filter"],
+      "transients": ["Denise Punch"],
+      "lowend": ["Bass XL", "Sub Generator"]
+    },
+    "Devious Machines": {
+      "sidechain": ["Duck"],
+      "modulation": ["Texture"],
+      "glitch": ["Infiltrator"],
+      "pitch": ["Pitch Monster"],
+      "chain": ["Multiband X6"]
+    },
+    "Digital Suburban": {
+      "synth": ["Dexed"]
+    },
+    "DMG Audio": {
+      "eq": ["EQuilibrium", "EQuality", "EQuick"],
+      "resonance": ["Essence"],
+      "compressor": ["Compassion", "TrackComp", "Multiplicity"],
+      "gate": ["Expurgate"],
+      "limiter": ["Limitless"],
+      "metering": ["Dualism"],
+      "pitch": ["PitchFunk"],
+      "channel": ["TrackControl"]
+    },
+    "Dowfi": {
+      "sampler": ["VINE"]
+    },
+    "Dreamtonics": {
+      "vocals": ["Vocoflex"],
+      "voice": ["Synthesizer V|Synthesizer V Studio"]
+    },
+    "Drumforge": {
+      "drums": ["Drumforge", "Drumshotz"]
+    },
+    "EastWest": {
+      "orchestra": ["Opus|EastWest Opus", "EastWest Play|PLAY"],
+      "reverb": ["EastWest Spaces|EW Spaces|Spaces|Spaces II"]
+    },
+    "Eiosis": {
+      "eq": ["AirEQ|AirEQ Premium"],
+      "resonance": ["E2deesser|Eiosis E2deesser"]
+    },
+    "Evabeat": {
+      "melody": ["Melody Sauce"]
+    },
+    "Eventide": {
+      "delay": ["UltraTap", "H3000 Band Delays"],
+      "reverb": ["Blackhole|Blackhole Immersive", "MangledVerb", "Eventide SP2016|SP2016 Reverb|SP2016", "Tverb", "ShimmerVerb", "Temperance", "Eventide Spring"],
+      "eq": ["SplitEQ", "EQ45", "EQ65"],
+      "compressor": ["Omnipressor"],
+      "saturation": ["CrushStation"],
+      "modulation": ["Instant Flanger|Instant Flanger Mk II", "Instant Phaser|Instant Phaser Mk II", "Undulator", "TriceraChorus", "Rotary Mod"],
+      "pitch": ["H910 Harmonizer|H910|H910 Dual Harmonizer", "H949 Harmonizer|H949|H949 Dual Harmonizer", "H3000 Factory|H3000", "MicroPitch", "Quadravox", "Octavox", "CrystalS"],
+      "transients": ["Physion"],
+      "channel": ["UltraChannel"]
+    },
+    "Excite Audio": {
+      "synth": ["Bloom Vocal Aether", "Bloom Vocal Edit", "Bloom Drum Breaks", "Bloom Bass Impulse", "Evolve X"],
+      "saturation": ["Lifeline Console|Lifeline Console Lite", "Lifeline Expanse|Lifeline Expanse Lite"],
+      "glitch": ["Motion: Harmonic", "Motion: Dimension"],
+      "metering": ["VISION 4X|VISION 4X Lite"]
+    },
+    "Exponential Audio": {
+      "reverb": ["PhoenixVerb", "R2 Reverb", "R4 Reverb", "NIMBUS", "Stratus"],
+      "modulation": ["Excalibur"]
+    },
+    "Fuse Audio Labs": {
+      "delay": ["Dragonfly Delay"],
+      "eq": ["RS-W2395C"],
+      "compressor": ["VCL-25A", "VCL-373", "VCL-4", "VCL-864U", "VCL-515"],
+      "saturation": ["TCS-68", "VPRE-72", "VPRE-376", "VPRE-2C", "Flywheel"],
+      "width": ["OCELOT Upmixer"]
+    },
+    "Future Audio Workshop": {
+      "synth": ["Circle"],
+      "bass": ["SubLab|SubLab XL"]
+    },
+    "FXpansion": {
+      "synth": ["Strobe", "Cypher", "DCAM Synth Squad"],
+      "drums": ["BFD|BFD Player", "Geist", "Tremor"]
+    },
+    "GForce Software": {
+      "synth": ["impOSCar", "Minimonsta", "Oddity|The Oddity", "OB-E|Oberheim OB-E", "OB-X|Oberheim OB-X", "OB-1|Oberheim OB-1", "Oberheim SEM", "TVS-Pro|Oberheim TVS Pro", "Virtual String Machine", "Bass Station", "AXXESS", "Halogen FM"],
+      "keys": ["M-Tron Pro|M-Tron"],
+      "drums": ["Oberheim DMX|DMX"]
+    },
+    "Glitchmachines": {
+      "glitch": ["Fracture|Fracture XT", "Hysteresis", "Convex", "Cryogen", "Quadrant", "Subvert", "Cataract", "Polygon", "Palindrome"]
+    },
+    "Goodhertz": {
+      "reverb": ["Megaverb"],
+      "eq": ["Tone Control", "Tiltshift"],
+      "compressor": ["Vulf Compressor|Vulf Comp"],
+      "limiter": ["Faraday Limiter"],
+      "saturation": ["Tupe"],
+      "lofi": ["Lossy", "Wow Control"],
+      "modulation": ["Trem Control", "Panpot", "Trem Panpot"],
+      "filter": ["Lohi"],
+      "width": ["Midside"],
+      "channel": ["Megapre"],
+      "monitoring": ["CanOpener|CanOpener Studio"],
+      "other": ["Good Dither"]
+    },
+    "GVST": {
+      "limiter": ["GClip"],
+      "modulation": ["GChorus"],
+      "vocals": ["GSnap"]
+    },
+    "Harrison": {
+      "gate": ["AVA Drum Flow"],
+      "channel": ["AVA Mastering EQ|AVA Legacy Q", "AVA Vocal Flow", "Harrison 32Classic"]
+    },
+    "Heavyocity": {
+      "saturation": ["Punish|Punish Knob"]
+    },
+    "Hexachords": {
+      "melody": ["Orb Composer|Orb Producer Suite"]
+    },
+    "Ichiro Toda": {
+      "synth": ["Synth1"]
+    },
+    "IK Multimedia": {
+      "synth": ["Syntronik"],
+      "bass": ["MODO BASS"],
+      "sampler": ["SampleTank", "Miroslav Philharmonik", "Hammond B-3X", "Pianoverse"],
+      "delay": ["Space Delay"],
+      "reverb": ["Sunset Sound Studio Reverb", "Fame Studio Reverb", "CSR Plate", "CSR Hall", "CSR Room"],
+      "eq": ["EQP-1A", "EQ PB", "EQ PG", "EQ 73", "EQ 81"],
+      "compressor": ["White 2A", "Black 76", "Precision Comp/Limiter", "Dyna-Mu"],
+      "limiter": ["Stealth Limiter", "Classic Clipper"],
+      "saturation": ["Tape Machine 24", "Tape Machine 80", "Tape Machine 99", "Tape Machine 440"],
+      "mastering": ["T-RackS", "ARC|ARC System", "Lurssen Mastering Console"],
+      "guitar": ["AmpliTube", "TONEX"],
+      "chain": ["MixBox"],
+      "drums": ["MODO DRUM"]
+    },
+    "Illformed": {
+      "glitch": ["Glitch|dBlue Glitch", "dBlue TapeStop"]
+    },
+    "imagiro": {
+      "modulation": ["autochroma"]
+    },
+    "Initial Audio": {
+      "synth": ["Initial Audio Sektor|Sektor", "808 Studio", "Heat Up"],
+      "glitch": ["SlowMo"]
+    },
+    "Inphonik": {
+      "synth": ["RYM2612", "PCM2612|PCM2612 Retro Decimator Unit"],
+      "saturation": ["RX950|RX950 Classic AD/DA Converter"]
+    },
+    "iZotope": {
+      "synth": ["Iris"],
+      "delay": ["DDLY", "Cascadia"],
+      "reverb": ["Neoverb", "Aurora"],
+      "eq": ["Ozone # Equalizer", "Ozone # Dynamic EQ", "Ozone # Match EQ", "Ozone # Vintage EQ", "Neutron # Equalizer"],
+      "resonance": ["Ozone # Spectral Shaper", "Ozone # Stabilizer", "Ozone # Clarity", "Neutron # Sculptor", "Neutron # Unmask", "Velvet"],
+      "compressor": ["Ozone # Dynamics", "Ozone # Vintage Compressor", "Neutron # Compressor", "Neutron # Density"],
+      "gate": ["Neutron # Gate"],
+      "limiter": ["Ozone # Maximizer", "Ozone # Vintage Limiter", "Neutron # Clipper"],
+      "saturation": ["Ozone # Exciter", "Ozone # Vintage Tape", "Neutron # Exciter", "Trash", "Plasma"],
+      "lofi": ["Vinyl"],
+      "glitch": ["Stutter Edit"],
+      "filter": ["Mobius Filter"],
+      "width": ["Ozone # Imager", "Ozone Imager"],
+      "mastering": ["Ozone|Ozone Pro|Ozone Standard|Ozone Elements|Ozone Advanced", "Ozone # Impact", "Ozone # Low End Focus", "Ozone # Master Rebalance", "Ozone # Stem EQ", "Ozone # Bass Control", "Ozone # Unlimiter"],
+      "metering": ["Insight"],
+      "vocalmix": ["Nectar|Nectar Pro|Nectar Elements"],
+      "transients": ["Neutron # Transient Shaper"],
+      "cleanup": ["RX", "RX # De-click", "RX # De-clip", "RX # De-crackle", "RX # De-ess", "RX # De-hum", "RX # De-plosive", "RX # De-reverb", "RX # Voice De-noise|RX # De-noise", "RX # Spectral De-noise", "RX # Mouth De-click", "RX # Breath Control", "RX # Guitar De-noise", "RX # Monitor", "RX # Connect", "RX # Repair Assistant", "RX # Dialogue Isolate"],
+      "channel": ["Neutron|Neutron Pro|Neutron Elements|Neutron # Mix Assistant", "Alloy", "Relay", "Tonal Balance Control", "Audiolens"],
+      "drums": ["BreakTweaker"],
+      "vocoder": ["VocalSynth"],
+      "other": ["Photon"]
+    },
+    "Joey Sturgis Tones": {
+      "limiter": ["JST Clip|JST Clipper", "JST Finality"],
+      "saturation": ["JST Pixelator"],
+      "vocalmix": ["Gain Reduction|Gain Reduction Deluxe", "JST Howard Benson Vocals|Howard Benson Vocals"],
+      "transients": ["JST Transify"],
+      "guitar": ["Toneforge|Toneforge Guilty Pleasure|Toneforge Jeff Loomis|Toneforge Ben Bruce|Toneforge Menace", "JST Bass Forge|Bassforge"]
+    },
+    "Kazrog": {
+      "eq": ["True 252"],
+      "compressor": ["True Dynamics", "Avalon VT-747SP"],
+      "limiter": ["KClip"],
+      "saturation": ["True Iron"],
+      "guitar": ["Thermionik", "Recabinet"]
+    },
+    "Kilohearts": {
+      "synth": ["Phase Plant"],
+      "delay": ["kHs Delay"],
+      "reverb": ["kHs Reverb", "kHs Convolver|Convolver"],
+      "eq": ["Slice EQ", "Carve EQ", "kHs 3-Band EQ"],
+      "compressor": ["kHs Compressor", "kHs Dynamics"],
+      "gate": ["kHs Gate"],
+      "limiter": ["kHs Limiter"],
+      "saturation": ["Faturator", "kHs Distortion", "kHs Bitcrush"],
+      "modulation": ["kHs Chorus", "kHs Flanger", "kHs Phaser", "kHs Ensemble", "kHs Ring Mod", "kHs Trance Gate", "kHs Haas", "kHs Resonator", "kHs Gain", "kHs Stereo"],
+      "glitch": ["kHs Reverser", "kHs Tape Stop"],
+      "filter": ["Disperser", "kHs Filter", "kHs Comb Filter", "kHs Ladder Filter", "kHs Formant Filter", "kHs Nonlinear Filter"],
+      "pitch": ["kHs Pitch Shifter", "kHs Frequency Shifter"],
+      "transients": ["kHs Transient Shaper"],
+      "chain": ["Snap Heap", "Multipass"]
+    },
+    "Klevgrand": {
+      "synth": ["Tomofon", "Enkl", "Pipa", "Jussi"],
+      "reverb": ["Kleverb", "Rum", "R0Verb"],
+      "eq": ["Curvi"],
+      "compressor": ["Korvpressor"],
+      "saturation": ["FreeAMP", "REAMP"],
+      "lofi": ["DAW Cassette|DAW Cassette FX", "Degrader"],
+      "width": ["Haaze"],
+      "cleanup": ["Brusfri"],
+      "drums": ["Slammer", "Ting", "Borsta"]
+    },
+    "Korg": {
+      "synth": ["KORG M1|M1", "KORG Wavestation|Wavestation", "KORG Triton|Triton|Triton Extreme", "KORG MS-20|MS-20", "KORG Polysix|Polysix", "KORG Mono/Poly|MonoPoly", "KORG ARP Odyssey|ARP Odyssey", "KORG miniKORG 700S|miniKORG 700S", "KORG Prophecy|Prophecy", "KORG microKORG|microKORG", "KORG Gadget|Gadget", "KORG electribe|electribe Wave", "KORG TRINITY|TRINITY"],
+      "modulation": ["KORG KAOSS PAD|KAOSS PAD", "KORG MDE-X|MDE-X"]
+    },
+    "Kuassa": {
+      "guitar": ["Amplifikation", "Creme"]
+    },
+    "Kush Audio": {
+      "reverb": ["Goldplate"],
+      "eq": ["Clariphonic|Clariphonic DSP", "Electra DSP|Kush Electra", "Hammer DSP|Kush Hammer", "Blyss"],
+      "compressor": ["Novatron", "UBK-1", "AR-1", "Silika"],
+      "saturation": ["Omega TWK|Omega 458A|Omega N|Omega A", "Pusher"]
+    },
+    "KV331 Audio": {
+      "synth": ["SynthMaster|SynthMaster One|SynthMaster Player"]
+    },
+    "LANDR": {
+      "synth": ["LANDR Synth X|Synth X"],
+      "chopping": ["LANDR Sampler|LANDR Samples"],
+      "mastering": ["LANDR Mastering Plugin|LANDR Mastering"],
+      "vocalmix": ["LANDR FX Voice"],
+      "channel": ["LANDR FX", "LANDR FX Beats", "LANDR FX Bass", "LANDR FX Acoustic", "LANDR FX Electric"]
+    },
+    "Leapwing Audio": {
+      "compressor": ["DynOne"],
+      "limiter": ["LimitOne"],
+      "width": ["StageOne", "CenterOne"],
+      "vocalmix": ["UltraVox"],
+      "lowend": ["RootOne"],
+      "channel": ["Al Schmitt", "Joe Chiccarelli"]
+    },
+    "LennarDigital": {
+      "synth": ["Sylenth1"]
+    },
+    "Lese": {
+      "glitch": ["Codec", "Sweep", "Recurse", "Glow", "Transfer", "Eddy"]
+    },
+    "Lethal Audio": {
+      "synth": ["Lethal"]
+    },
+    "Lexicon": {
+      "reverb": ["PCM Native Reverb|PCM Native|PCM Total Bundle", "LXP Native Reverb|LXP Native", "MPX Native Reverb|MPX Native"]
+    },
+    "Line 6": {
+      "delay": ["Echo Farm"],
+      "guitar": ["Helix Native", "Amp Farm", "Metallurgy", "POD Farm"]
+    },
+    "Linplug": {
+      "synth": ["CronoX", "Octopus"],
+      "drums": ["RM V"]
+    },
+    "LiquidSonics": {
+      "reverb": ["Seventh Heaven|Seventh Heaven Professional", "Cinematic Rooms|Cinematic Rooms Professional", "Reverberate", "Lustrous Plates|Lustrous Plates Surround", "Illusion", "Tai Chi", "HD Cart"]
+    },
+    "Lunacy Audio": {
+      "synth": ["CUBE|CUBE Mini"],
+      "modulation": ["BEAM"]
+    },
+    "Luxonix": {
+      "synth": ["Purity", "Ravity"]
+    },
+    "Madrona Labs": {
+      "synth": ["Aalto", "Kaivo", "Vutu", "Sumu"],
+      "modulation": ["Virta"]
+    },
+    "Massey": {
+      "delay": ["Massey TD5|TD5"],
+      "resonance": ["Massey De:Esser"],
+      "compressor": ["Massey CT5|CT5"],
+      "limiter": ["Massey L2007|L2007"],
+      "saturation": ["Massey TapeHead|TapeHead"]
+    },
+    "Mastering The Mix": {
+      "eq": ["BASSROOM", "MIXROOM"],
+      "resonance": ["RESO"],
+      "sidechain": ["FUSER"],
+      "saturation": ["ANIMATE"],
+      "metering": ["LEVELS", "EXPOSE", "REFERENCE"]
+    },
+    "Matt Tytel": {
+      "synth": ["Helm"]
+    },
+    "McDSP": {
+      "delay": ["EC-300"],
+      "eq": ["FilterBank", "AE400"],
+      "resonance": ["DE555"],
+      "compressor": ["ML4000", "MC2000", "6030 Ultimate Compressor", "6060 Ultimate Module Collection", "SA-2|SA-2 Dialog Processor", "SA-3"],
+      "limiter": ["ML8000"],
+      "saturation": ["Analog Channel"],
+      "lofi": ["FutzBox"],
+      "cleanup": ["NR800"]
+    },
+    "MeldaProduction": {
+      "synth": ["MPowerSynth", "MSoundFactory"],
+      "sampler": ["MSuperLooper"],
+      "delay": ["MTurboDelay", "MDelayMB", "MMultiBandDelay"],
+      "reverb": ["MCharmVerb", "MTurboReverb", "MReverb", "MConvolutionEZ"],
+      "eq": ["MAutoDynamicEq", "MEqualizer", "MDynamicEq", "MAutoEqualizer", "MFreeformEqualizer", "MSpectralDynamicsEQ", "MTurboEQ"],
+      "compressor": ["MCompressor", "MTurboComp", "MModernCompressor", "MMultiBandDynamics", "MSpectralDynamics", "MDynamics"],
+      "limiter": ["MLimiterX|MLimiter"],
+      "saturation": ["MSaturator", "MDistortionMB", "MWaveShaper", "MBitFun", "MSaturatorMB"],
+      "modulation": ["MPhaser", "MFlanger", "MChorusMB", "MTremolo", "MVibrato", "MAutoPan", "MRingModulator", "MRhythmizer", "MMorph", "MVintageRotary"],
+      "glitch": ["MGranularMB", "MRhythmizerMB"],
+      "filter": ["MBandPass", "MTurboFilter", "MComb"],
+      "width": ["MStereoProcessor", "MStereoExpander", "MStereoSpread", "MStereoGenerator"],
+      "vocals": ["MAutoPitch"],
+      "metering": ["MAnalyzer", "MLoudnessAnalyzer", "MOscilloscope", "MStereoScope", "MCompare"],
+      "pitch": ["MFreqShifter", "MHarmonizerMB"],
+      "transients": ["MTransient", "MTransientMB"],
+      "lowend": ["MBassador"],
+      "cleanup": ["MAutoAlign"],
+      "chain": ["MXXX"],
+      "drums": ["MDrummer", "MDrumEnhancer", "MDrumLeveler", "MDrumReplacer"]
+    },
+    "Minimal Audio": {
+      "synth": ["Current"],
+      "delay": ["Cluster Delay"],
+      "reverb": ["Swarm Reverb"],
+      "eq": ["Morph EQ"],
+      "compressor": ["Fuse Compressor", "Squash"],
+      "saturation": ["Rift|Rift Feedback Lite"],
+      "modulation": ["Flex Chorus", "Poly Flanger", "Ripple Phaser", "Wave Shifter"],
+      "glitch": ["Lucid"],
+      "filter": ["Hybrid Filter", "Formant"],
+      "vocalmix": ["Evoke"]
+    },
+    "MiniMeters": {
+      "metering": ["MiniMeters|MiniMetersServer"]
+    },
+    "Minuit": {
+      "reverb": ["Solstice"]
+    },
+    "Mixed In Key": {
+      "key": ["Mixed In Key Live|Mixed In Key"],
+      "melody": ["Captain Chords|Captain Plugins", "Captain Melody", "Captain Deep", "Captain Beat", "Captain Play", "Pilot Plugins"]
+    },
+    "ML Sound Lab": {
+      "guitar": ["Amped Roots", "Amped ML800", "Amped Stevie T", "MIKKO"]
+    },
+    "Modartt": {
+      "keys": ["Pianoteq", "Organteq"]
+    },
+    "Moog": {
+      "synth": ["Mariana", "Animoog", "Model D|Minimoog Model D"],
+      "delay": ["Moogerfooger MF-104S Analog Delay|MF-104S"],
+      "saturation": ["Moogerfooger MF-109S Saturator|MF-109S"],
+      "modulation": ["Moogerfooger MF-102S Ring Modulator|MF-102S", "Moogerfooger MF-103S 12-Stage Phaser|MF-103S", "Moogerfooger MF-105S MuRF|MF-105S", "Moogerfooger MF-108S Cluster Flux|MF-108S"],
+      "filter": ["Moogerfooger MF-101S Lowpass Filter|MF-101S"],
+      "pitch": ["Moogerfooger MF-107S FreqBox|MF-107S"]
+    },
+    "MusicLab": {
+      "guitar": ["RealGuitar", "RealStrat", "RealLPC", "RealRick", "RealEight"]
+    },
+    "Neural Amp Modeler": {
+      "guitar": ["Neural Amp Modeler|NAM"]
+    },
+    "Neural DSP": {
+      "bass": ["Darkglass Ultra", "Parallax|Parallax X"],
+      "guitar": ["Archetype: Plini", "Archetype: Gojira|Archetype: Gojira X", "Archetype: Nolly|Archetype: Nolly X", "Archetype: Cory Wong|Archetype: Cory Wong X", "Archetype: Tim Henson|Archetype: Tim Henson X", "Archetype: John Mayer|Archetype: John Mayer X", "Archetype: Petrucci|Archetype: Petrucci X", "Archetype: Abasi|Archetype: Abasi X", "Archetype: Rabea|Archetype: Rabea X", "Archetype: Misha Mansoor|Archetype: Misha Mansoor X", "Archetype: Tom Morello", "Fortin Nameless|Fortin Nameless Suite|Fortin Nameless Suite X", "Fortin Cali|Fortin Cali Suite", "Fortin NTS|Fortin NTS Suite", "Soldano SLO-100|Soldano SLO-100 X", "Tone King Imperial|Tone King Imperial MKII", "Morgan Amps|Morgan Amps Suite", "Mesa Boogie Mark IIC+|Mesa Boogie Mark IIC+ Suite", "OMEGA Ampworks Granophyre"]
+    },
+    "New Sonic Arts": {
+      "synth": ["Granite"],
+      "sampler": ["Vice"],
+      "chopping": ["Nuance"]
+    },
+    "Newfangled Audio": {
+      "synth": ["Generate", "Pendulate"],
+      "delay": ["Recirculate"],
+      "eq": ["EQuivocate"],
+      "compressor": ["Articulate", "Punctuate"],
+      "limiter": ["Newfangled Elevate|Elevate"],
+      "saturation": ["Saturate|Newfangled Saturate"]
+    },
+    "Nugen Audio": {
+      "reverb": ["Paragon"],
+      "eq": ["SEQ-S|SEQ-ST"],
+      "limiter": ["ISL"],
+      "saturation": ["SigMod"],
+      "width": ["Stereoizer", "Monofilter", "Halo Upmix"],
+      "metering": ["VisLM", "MasterCheck", "Visualizer"]
+    },
+    "oeksound": {
+      "eq": ["oeksound bloom|bloom"],
+      "resonance": ["soothe"],
+      "transients": ["spiff"]
+    },
+    "Ohm Force": {
+      "synth": ["Symptohm"],
+      "delay": ["OhmBoyz"],
+      "saturation": ["Ohmicide", "Predatohm"],
+      "modulation": ["Mobilohm"],
+      "filter": ["Frohmage", "Quad Frohmage"],
+      "pitch": ["Hematohm"]
+    },
+    "Orchestral Tools": {
+      "orchestra": ["SINE Player"]
+    },
+    "OrilRiver": {
+      "reverb": ["OrilRiver"]
+    },
+    "Output": {
+      "sampler": ["Arcade", "Co-Producer"],
+      "saturation": ["Thermal"],
+      "modulation": ["Movement", "Portal"]
+    },
+    "Overloud": {
+      "delay": ["Echoson"],
+      "reverb": ["Breverb"],
+      "eq": ["EQ84", "EQ550", "EQ495", "EQP"],
+      "compressor": ["Comp76", "Comp670", "Comp LA", "Comp G"],
+      "saturation": ["Tapedesk", "Gem Dopamine"],
+      "guitar": ["TH-U", "TH3", "TH2", "Mark Studio"]
+    },
+    "Parawave Audio": {
+      "synth": ["Rapid"]
+    },
+    "Peavey": {
+      "guitar": ["ReValver"]
+    },
+    "Plogue": {
+      "synth": ["chipsynth", "chipsynth MD", "chipsynth SFC", "chipsynth PortaFM", "chipsynth OPS7"],
+      "sampler": ["sforzando"],
+      "lofi": ["chipcrusher"]
+    },
+    "Plugin Alliance": {
+      "eq": ["Mäag EQ4|Maag EQ4", "Mäag EQ2|Maag EQ2", "elysia museq", "SPL Passeq", "Millennia NSEQ-2", "AMEK EQ 200", "Dangerous BAX EQ", "Noveltech Vocal Enhancer", "Noveltech Character", "NEOLD V76U73b", "SPL EQ Ranger|SPL EQ Rangers"],
+      "resonance": ["Lindell 902 De-esser"],
+      "compressor": ["Shadow Hills Class A Mastering Comp", "elysia alpha compressor|elysia alpha master", "elysia mpressor", "Vertigo VSC-2", "Purple Audio MC 77", "Lindell 7X-500", "Lindell 254E", "AMEK Mastering Compressor", "SPL IRON", "NEOLD U2A", "ADPTR Sculpt|Sculpt"],
+      "limiter": ["Pro Audio DSP DSM|DSM"],
+      "saturation": ["Black Box Analog Design HG-2|HG-2|HG-2MS", "Vertigo VSM-3", "Looptrotter SA2RATE", "SPL Vitalizer|SPL Vitalizer MK2-T", "NEOLD BIG AL", "NEOLD WUNDERLICH", "Kiive Tape Face", "elysia karacter", "elysia phils cascade", "SPL TwinTube"],
+      "metering": ["ADPTR MetricAB|MetricAB", "ADPTR StreamLiner|StreamLiner", "SPL HawkEye"],
+      "vocalmix": ["ADPTR Hype"],
+      "transients": ["SPL Transient Designer|SPL Transient Designer Plus", "SPL Attacker|SPL Attacker Plus"],
+      "channel": ["Lindell 80|Lindell 80 Series", "Lindell 50|Lindell 50 Series", "Lindell 69", "Lindell TE-100", "AMEK 9099"]
+    },
+    "Plugin Boutique": {
+      "synth": ["Carbon Electra", "VirtualCZ"],
+      "width": ["StereoSavage"],
+      "drums": ["BigKick"]
+    },
+    "Plugins That Knock": {
+      "saturation": ["KNOCK|KNOCK Clipper"]
+    },
+    "Polyverse Music": {
+      "reverb": ["Comet"],
+      "modulation": ["Gatekeeper"],
+      "filter": ["Filterverse", "Supermodal", "Filtron"],
+      "width": ["Wider"],
+      "pitch": ["Manipulator", "I Wish"]
+    },
+    "Positive Grid": {
+      "guitar": ["BIAS FX", "BIAS AMP", "BIAS X", "BIAS Pedal"]
+    },
+    "Potenza DSP": {
+      "chopping": ["Amigo Sampler|Amigo"]
+    },
+    "Process Audio": {
+      "saturation": ["Sugar"],
+      "metering": ["Decibel"]
+    },
+    "PSP Audioware": {
+      "delay": ["PSP 85", "PSP 84", "PSP 42", "PSP Nitro", "PSP stompDelay", "PSP Echo"],
+      "reverb": ["PSP SpringBox", "PSP 2445|PSP 2445 EMT", "PSP PianoVerb"],
+      "eq": ["PSP MasterQ", "PSP ClassicQ", "PSP preQursor", "PSP RetroQ", "PSP ConsoleQ"],
+      "compressor": ["PSP VintageWarmer|VintageWarmer", "PSP MixPressor", "PSP BussPressor", "PSP FETpressor", "PSP MasterComp", "PSP oldTimer"],
+      "limiter": ["PSP Xenon"],
+      "saturation": ["PSP MixSaturator", "PSP Saturator"],
+      "width": ["PSP StereoPack"],
+      "lowend": ["PSP MixBass"],
+      "channel": ["PSP InfiniStrip"]
+    },
+    "Psychic Modulation": {
+      "synth": ["Phonec"],
+      "modulation": ["Echomelt"]
+    },
+    "Pulsar Audio": {
+      "delay": ["Pulsar Echorec|Echorec"],
+      "reverb": ["Primavera"],
+      "eq": ["Pulsar Massive", "Pulsar 8200|8200", "Pulsar W495"],
+      "compressor": ["Pulsar Mu", "Pulsar Smasher|Smasher", "Pulsar 1178|1178"],
+      "vocalmix": ["Pulsar Vocal Studio"]
+    },
+    "reFX": {
+      "synth": ["Nexus", "Vanguard", "PlastiCZ", "QuadraSID", "Claw", "Beast"],
+      "guitar": ["Slayer 2"]
+    },
+    "Relab": {
+      "reverb": ["Relab VSR S24|VSR S24", "Relab QuantX|QuantX", "LX480|Relab LX480|LX480 Complete|LX480 Essentials"]
+    },
+    "Reveal Sound": {
+      "synth": ["Spire"]
+    },
+    "Rob Papen": {
+      "synth": ["Predator", "Blue", "SubBoomBass", "Blade", "RAW", "Go2", "Vecto", "Albino", "RG", "B.I.T."],
+      "delay": ["RP-Delay"],
+      "reverb": ["RP-VERB"],
+      "saturation": ["RP-Distort"],
+      "modulation": ["RP-AMOD"],
+      "drums": ["Punch", "Punch-BD"]
+    },
+    "Roland Cloud": {
+      "synth": ["ZENOLOGY|ZENOLOGY FX|ZENOLOGY Pro", "JUPITER-8", "JUPITER-4", "JUNO-60", "JUNO-106", "JX-3P", "JX-8P", "JD-800", "SH-101", "SH-2", "SYSTEM-8", "SYSTEM-1", "SYSTEM-100", "D-50", "JV-1080", "XV-5080", "TB-303", "PROMARS", "SRX", "SOUND Canvas VA|SOUND Canvas", "GALAXIAS"],
+      "delay": ["RE-201 Space Echo|RE-201|Space Echo"],
+      "drums": ["TR-808", "TR-909", "TR-606", "TR-707", "TR-727", "TR-626"]
+    },
+    "ROLI": {
+      "synth": ["Equator|Equator2"],
+      "keys": ["ROLI Studio Player|ROLI Studio"]
+    },
+    "Safari Pedals": {
+      "saturation": ["Gorilla Drive"]
+    },
+    "Scaler Music": {
+      "eq": ["ScalerEQ"],
+      "melody": ["Scaler|Scaler Control|Scaler Audio"]
+    },
+    "Serato": {
+      "chopping": ["Serato Sample"],
+      "modulation": ["Serato Hex FX"]
+    },
+    "SIR Audio Tools": {
+      "reverb": ["SIR3|SIR2"],
+      "eq": ["StandardEQ"],
+      "gate": ["StandardGATE"],
+      "limiter": ["StandardCLIP"]
+    },
+    "Slate Digital": {
+      "delay": ["Repeater|Slate Digital Repeater"],
+      "reverb": ["VerbSuite Classics"],
+      "eq": ["Fresh Air", "Infinity EQ", "Custom Series EQ"],
+      "compressor": ["VBC FG-Grey|Virtual Buss Compressors|VBC Rack", "FG-401", "FG-116", "FG-Stress"],
+      "saturation": ["Virtual Tape Machines|VTM"],
+      "vocals": ["MetaTune", "MetaPitch"],
+      "mastering": ["FG-X|FG-X Mastering Processor"],
+      "channel": ["Virtual Mix Rack|VMR", "Virtual Mix Buss|Virtual Console Collection|VCC"],
+      "other": ["Murda Melodies"]
+    },
+    "Softube": {
+      "synth": ["Softube Modular|Modular", "Model 72", "Model 77", "Model 80", "Model 82", "Model 84", "Parallels", "Statement Lead"],
+      "bass": ["Monoment Bass"],
+      "delay": ["Tube Delay", "Tape Echoes|Softube Tape Echoes", "Echoes"],
+      "reverb": ["TSAR-1|TSAR-1R", "Softube Spring Reverb", "Atlantis Dual Chambers", "Wasted Space"],
+      "eq": ["Weiss EQ1", "Weiss EQ MP", "Tube-Tech Equalizer Collection", "Trident A-Range", "Abbey Road Studios Brilliance Pack", "Summit Audio Grand Channel EQ", "Passive-Active Pack"],
+      "resonance": ["Weiss Deess"],
+      "compressor": ["Tube-Tech CL 1B Mk II", "Tube-Tech Compressor Collection", "Softube FET Compressor", "VCA Compressor", "Bus Processor|Softube Bus Processor", "Weiss Compressor/Limiter", "Drawmer 1973", "Drawmer S73", "Empirical Labs Trak Pak", "Chandler Limited Zener-Bender", "OPTO Compressor"],
+      "limiter": ["Weiss MM-1|Weiss MM-1 Mastering Maximizer", "Weiss DS1-MK3|Weiss DS1", "Softube Clipper|Clipper"],
+      "saturation": ["Saturation Knob", "Softube Tape|Tape", "Dirty Tape", "Harmonics|Harmonics Analog Saturation Processor", "Overstayer M-A-S|Overstayer"],
+      "modulation": ["Fix Flanger", "Fix Phaser", "Fix Doubler"],
+      "transients": ["Transient Shaper"],
+      "guitar": ["Amp Room", "Marshall Plexi Classic", "Marshall Silver Jubilee", "Marshall Plexi Super Lead 1959", "Vintage Amp Room", "Metal Amp Room", "Bass Amp Room"],
+      "channel": ["Console 1", "British Class A", "American Class A", "Summit Audio Grand Channel", "Chandler Limited Germanium Tone Control"],
+      "drums": ["Heartbeat"]
+    },
+    "Solid State Logic": {
+      "delay": ["SSL Native X-Delay|SSL X-Delay"],
+      "reverb": ["SSL Native FlexVerb|SSL FlexVerb"],
+      "eq": ["SSL Native X-EQ|SSL X-EQ", "SSL Fusion Violet EQ", "SSL AutoEQ"],
+      "compressor": ["SSL Native Bus Compressor|SSL Native Bus Compressor 2|SSL Bus Compressor 2", "SSL LMC+|SSL Native X-Comp|LMC+", "SSL Fusion HF Compressor", "SSL Autobus", "SSL Blitzer"],
+      "gate": ["SSL Sourcerer"],
+      "limiter": ["SSL X-Limit"],
+      "saturation": ["SSL Native X-Saturator|SSL X-Saturator", "SSL Fusion Vintage Drive", "SSL Fusion Transformer"],
+      "modulation": ["SSL Native X-Phase"],
+      "width": ["SSL Fusion Stereo Image"],
+      "metering": ["SSL Meter|SSL Meter Pro"],
+      "vocalmix": ["SSL Native Vocalstrip|SSL Vocalstrip"],
+      "transients": ["SSL Native Drumstrip|SSL Drumstrip"],
+      "channel": ["SSL Native Channel Strip|SSL Native Channel Strip 2|SSL Channel Strip 2", "SSL 4K E|SSL 4K B|SSL 4K G", "SSL 360 Link"]
+    },
+    "Sonible": {
+      "reverb": ["smart:reverb", "pure:verb"],
+      "eq": ["smart:EQ|smart:EQ live", "pure:EQ", "frei:raum", "balancer|sonible balancer", "proximity:EQ+"],
+      "resonance": ["smart:deess", "pure:deess"],
+      "compressor": ["smart:comp", "pure:comp"],
+      "gate": ["smart:gate", "pure:gate"],
+      "limiter": ["smart:limit", "pure:limit"],
+      "metering": ["true:balance", "true:level"],
+      "vocalmix": ["prime:vocal"]
+    },
+    "Sonic Academy": {
+      "synth": ["ANA"],
+      "drums": ["KICK"]
+    },
+    "Sonic Charge": {
+      "synth": ["Synplant", "Cyclone FM"],
+      "modulation": ["Permut8", "Echobode"],
+      "drums": ["Microtonic"],
+      "vocoder": ["Bitspeek"]
+    },
+    "SonicProjects": {
+      "synth": ["OP-X PRO|OP-X PRO-II"]
+    },
+    "Sonix Audio": {
+      "other": ["TONEFLX"]
+    },
+    "Sonnox": {
+      "reverb": ["Oxford Reverb"],
+      "eq": ["Oxford EQ|Sonnox Oxford EQ", "Oxford Dynamic EQ|Oxford DynEQ", "Claro"],
+      "resonance": ["Oxford SuprEsser|SuprEsser"],
+      "compressor": ["Oxford Dynamics"],
+      "gate": ["Oxford Drum Gate"],
+      "limiter": ["Oxford Limiter|Sonnox Oxford Limiter", "Oxford Inflator|Sonnox Oxford Inflator"],
+      "width": ["VoxDoubler"],
+      "transients": ["Oxford TransMod", "Oxford Envolution|Envolution"],
+      "cleanup": ["Oxford DeNoiser", "Oxford DeClicker", "Oxford DeBuzzer"]
+    },
+    "Sound Radix": {
+      "eq": ["SurferEQ"],
+      "compressor": ["Drum Leveler", "POWAIR"],
+      "gate": ["32 Lives"],
+      "cleanup": ["Auto-Align|Auto-Align Post", "Pi Phase Mixer"]
+    },
+    "Soundtheory": {
+      "eq": ["Gullfoss|Gullfoss Master|Gullfoss Live"],
+      "saturation": ["Kraftur"]
+    },
+    "Soundtoys": {
+      "delay": ["EchoBoy|EchoBoy Jr", "PrimalTap|Little PrimalTap", "Crystallizer"],
+      "reverb": ["Little Plate", "SuperPlate", "SpaceBlender"],
+      "eq": ["Sie-Q"],
+      "compressor": ["DevilLoc", "DevilLoc Deluxe"],
+      "saturation": ["Decapitator", "Radiator|Little Radiator"],
+      "modulation": ["Tremolator", "PanMan", "PhaseMistress"],
+      "filter": ["FilterFreak|FilterFreak1|FilterFreak2"],
+      "width": ["MicroShift|Little MicroShift"],
+      "vocals": ["Little AlterBoy"],
+      "chain": ["Soundtoys Effect Rack|Effect Rack"]
+    },
+    "Spectral Plugins": {
+      "transients": ["Pancz"]
+    },
+    "Spectrasonics": {
+      "synth": ["Omnisphere|Omnisphere FX|FX-Omnisphere"],
+      "keys": ["Keyscape"],
+      "bass": ["Trilian"],
+      "drums": ["Stylus RMX"]
+    },
+    "Spitfire Audio": {
+      "synth": ["Polaris"],
+      "keys": ["Hans Zimmer Piano"],
+      "orchestra": ["BBC Symphony Orchestra|BBCSO|BBC SO Discover", "Albion|Albion ONE|Albion Solstice|Albion NEO|Albion TUNDRA", "Spitfire Symphony Orchestra", "Abbey Road One|Abbey Road Orchestra", "Spitfire Chamber Strings", "Spitfire Studio Strings", "Spitfire Studio Orchestra", "Hans Zimmer Strings", "Hans Zimmer Percussion"],
+      "sampler": ["LABS|LABS Plus", "Originals"],
+      "reverb": ["AIR Studios Reverb"]
+    },
+    "Splice": {
+      "synth": ["Astra", "Splice INSTRUMENT"],
+      "sampler": ["Splice Sounds", "Splice Bridge|Splice"],
+      "drums": ["Beatmaker"]
+    },
+    "Steinberg": {
+      "synth": ["Retrologue", "Padshop"],
+      "keys": ["The Grand"],
+      "sampler": ["HALion|HALion Sonic|HALion Sonic SE"],
+      "drums": ["Groove Agent|Groove Agent SE", "Backbone"],
+      "editing": ["SpectraLayers"],
+      "other": ["VST Connect"]
+    },
+    "Steven Slate Drums": {
+      "drums": ["Steven Slate Drums|SSDSampler|SSD", "Trigger"]
+    },
+    "STL Tones": {
+      "guitar": ["STL ToneHub|ToneHub", "STL AmpHub|AmpHub", "STL Tonality|Tonality", "STL Emissary", "STL Ignite Emissary"]
+    },
+    "Sugar Bytes": {
+      "synth": ["Cyclop", "Factory", "Aparillo", "Unique", "Obscurium"],
+      "sampler": ["Consequence"],
+      "modulation": ["WOW|WOW Filterbox"],
+      "glitch": ["Effectrix", "Turnado", "Looperator", "Nest", "Graindad"],
+      "guitar": ["Guitarist"],
+      "drums": ["DrumComputer"],
+      "melody": ["Thesys"]
+    },
+    "Supertone": {
+      "cleanup": ["Supertone Clear|GOYO|Clear"]
+    },
+    "Surge Synth Team": {
+      "synth": ["Surge XT|Surge|Surge XT Effects", "Monique", "Six Sines"],
+      "sampler": ["Shortcircuit XT"],
+      "other": ["Airwindows Consolidated"]
+    },
+    "Synapse Audio": {
+      "synth": ["DUNE", "The Legend|The Legend HZ", "Obsession", "Hydra"]
+    },
+    "Synchro Arts": {
+      "vocals": ["RePitch"],
+      "vocalmix": ["VocAlign|VocAlign Ultra|VocAlign Project|VocAlign Pro|VocAlign Standard", "Revoice Pro|Revoice Pro Link"]
+    },
+    "Synthogy": {
+      "keys": ["Ivory", "Ivory II Grand Pianos"]
+    },
+    "TAL Software": {
+      "synth": ["TAL-U-NO-LX", "TAL-NoiseMaker", "TAL-BassLine-101", "TAL-BassLine", "TAL-J-8", "TAL-Mod", "TAL-Pha", "TAL-Elek7ro", "TAL-U-NO-62"],
+      "sampler": ["TAL-Sampler"],
+      "delay": ["TAL-Dub", "TAL-Dub-X"],
+      "reverb": ["TAL-Reverb", "TAL-G-Verb", "TAL-Reverb-402"],
+      "eq": ["TAL-EQ"],
+      "saturation": ["TAL-DAC", "TAL-Bitcrusher"],
+      "modulation": ["TAL-Chorus-LX"],
+      "filter": ["TAL-Filter", "TAL-FilterII"],
+      "drums": ["TAL-Drum"],
+      "vocoder": ["TAL-Vocoder"]
+    },
+    "TheWaveWarden": {
+      "synth": ["Odin"]
+    },
+    "Thomas Mundt": {
+      "limiter": ["LoudMax"]
+    },
+    "Three-Body Technology": {
+      "eq": ["Kirchhoff-EQ"],
+      "compressor": ["Cenozoix|Cenozoix Compressor"],
+      "transients": ["Trinity Shaper"],
+      "guitar": ["Heavier7Strings"]
+    },
+    "Tokyo Dawn Labs": {
+      "eq": ["TDR Nova|TDR Nova GE", "TDR SlickEQ|SlickEQ|TDR VOS SlickEQ|TDR SlickEQ GE", "TDR SlickEQ M|TDR SlickEQ Mastering"],
+      "compressor": ["TDR Kotelnikov|TDR Kotelnikov GE", "TDR Molotok|TDR Molot|TDR Molot GE", "TDR Feedback Compressor"],
+      "limiter": ["TDR Limiter 6 GE|TDR Limiter 6", "TDR Simulathe"],
+      "filter": ["TDR Infrasonic", "TDR Ultrasonic"],
+      "metering": ["TDR Prism"]
+    },
+    "Tone2": {
+      "synth": ["Electra|ElectraX", "Icarus", "Gladiator", "RayBlaster", "Saurus", "Nemesis", "FireBird"],
+      "reverb": ["Warmverb"],
+      "filter": ["BiFilter"]
+    },
+    "Toontrack": {
+      "keys": ["EZkeys"],
+      "bass": ["EZbass"],
+      "channel": ["EZmix"],
+      "drums": ["Superior Drummer", "EZdrummer"]
+    },
+    "Tracktion": {
+      "synth": ["BioTek", "Hyperion|Wavesequencer Hyperion", "F.'em", "RetroMod", "Collective"]
+    },
+    "Tritik": {
+      "delay": ["tkDelay"],
+      "gate": ["Irid"],
+      "saturation": ["Krush"],
+      "modulation": ["Echorus", "Moodal"],
+      "filter": ["Colors"]
+    },
+    "u-he": {
+      "synth": ["Diva", "Zebra|ZebraHZ|Zebralette", "Hive", "Repro", "Repro-1", "Repro-5", "ACE", "Bazille", "Podolski", "Tyrell N6", "Triple Cheese"],
+      "delay": ["Colour Copy", "MFM"],
+      "reverb": ["Twangstrom"],
+      "compressor": ["Presswerk"],
+      "saturation": ["Satin"],
+      "modulation": ["Uhbik|Uhbik-A|Uhbik-D|Uhbik-F|Uhbik-G|Uhbik-P|Uhbik-Q|Uhbik-S|Uhbik-T"],
+      "filter": ["Runciter"]
+    },
+    "UJAM": {
+      "synth": ["Usynth"],
+      "keys": ["Virtual Pianist", "Virtual Pianist VIBE", "Virtual Pianist VOGUE", "Virtual Pianist BLAZE"],
+      "bass": ["Virtual Bassist", "Virtual Bassist DANDY", "Virtual Bassist MELLOW", "Virtual Bassist ROWDY", "Virtual Bassist ROYAL"],
+      "orchestra": ["STRIIIINGS"],
+      "modulation": ["UJAM Finisher|Finisher", "Finisher NEO", "Finisher FLUXX", "Finisher VOODOO", "Finisher BOOST", "Finisher MICRO", "Finisher DYNAMO", "Finisher RETRO"],
+      "guitar": ["Virtual Guitarist", "Virtual Guitarist IRON", "Virtual Guitarist SILK", "Virtual Guitarist AMBER", "Virtual Guitarist SPARKLE", "Virtual Guitarist CARBON"],
+      "drums": ["Virtual Drummer", "Virtual Drummer DEEP", "Virtual Drummer HEAVY", "Virtual Drummer PHAT", "Virtual Drummer SOLID", "Virtual Drummer LEGEND", "Beatmaker DOPE", "Beatmaker HUSTLE", "Beatmaker EDEN", "Beatmaker NEMESIS", "Beatmaker GLORY", "Beatmaker CIRCUITS", "Beatmaker KANDY", "Beatmaker VOID"]
+    },
+    "Unfiltered Audio": {
+      "synth": ["LION"],
+      "delay": ["Sandman Pro|Sandman", "Instant Delay"],
+      "reverb": ["TAILS", "Silo"],
+      "compressor": ["Zip"],
+      "gate": ["G8 Dynamic Gate"],
+      "saturation": ["Dent", "Indent", "Needlepoint"],
+      "modulation": ["Triad"],
+      "glitch": ["BYOME", "SpecOps", "Fault"],
+      "lowend": ["Bass-Mint"]
+    },
+    "Unison": {
+      "synth": ["Unisynth"],
+      "bass": ["Unison Bass Dragon|Bass Dragon", "Unison 808 Machine|808 Machine"],
+      "saturation": ["Unison Mangler|Mangler"],
+      "channel": ["Unison Sound Doctor|Sound Doctor", "Unison Zen Master|Zen Master"],
+      "drums": ["Unison Drum Monkey|Drum Monkey"],
+      "melody": ["Unison MIDI Wizard", "Unison Chord Genie|Chord Genie"]
+    },
+    "Universal Audio": {
+      "synth": ["PolyMAX", "Opal Morphing Synthesizer|UA Opal", "Anthem Analog Synthesizer", "Moog Minimoog|UA Minimoog"],
+      "keys": ["Ravel Grand Piano|Ravel", "Waterfall B3", "Electra 88"],
+      "delay": ["Galaxy Tape Echo", "Cooper Time Cube", "EP-34 Tape Echo", "Korg SDD-3000", "Starlight Echo Station"],
+      "reverb": ["Lexicon 224", "EMT 140", "EMT 250", "Capitol Chambers", "Pure Plate", "Ocean Way Studios", "Sound City Studios", "Hitsville Reverb Chambers", "AKG BX 20", "RealVerb"],
+      "eq": ["Pultec EQ|Pultec Passive EQ|Pultec EQP-1A", "Manley Massive Passive|Massive Passive", "Cambridge EQ", "Curve Bender|Chandler Limited Curve Bender", "Harrison 32C", "Hitsville EQ"],
+      "compressor": ["1176|UA 1176|UADx 1176 FET Compressor|1176LN|1176 Rev A|1176AE|1176SE", "LA-2A|Teletronix LA-2A|UADx LA-2A Tube Compressor|LA-2A Gray|LA-2 Silver", "LA-3A", "Fairchild 660|Fairchild 670", "Distressor|Empirical Labs Distressor", "Shadow Hills Mastering Compressor", "Tube-Tech CL 1B", "Neve 33609", "SSL G Bus Compressor", "FATSO|Empirical Labs FATSO"],
+      "saturation": ["Studer A800", "Ampex ATR-102|ATR-102", "UA Oxide Tape|Oxide Tape Recorder|Oxide", "Verve Analog Machines", "Thermionic Culture Vulture", "Little Labs VOG", "Precision Enhancer"],
+      "modulation": ["Brigade Chorus", "MXR Flanger", "Roland Dimension D", "Studio D Chorus", "Waterfall Rotary Speaker"],
+      "mastering": ["Precision Maximizer"],
+      "vocalmix": ["Topline Vocal Suite"],
+      "guitar": ["Dream '65 Reverb Amplifier|Dream '65", "Ruby '63 Top Boost|Ruby '63", "Woodrow '55 Instrument Amplifier|Woodrow '55", "Lion '68 Super Lead|Lion '68", "Showtime '64", "Enigmatic '82", "ANTI 1992", "Paradise Guitar Studio"],
+      "channel": ["API Vision Channel Strip|API Vision", "Neve 1073|1073 Preamp", "Neve 1084", "Neve 88RS", "SSL E Channel Strip", "Century Tube Channel Strip|Century Channel Strip", "Manley VOXBOX|VOXBOX", "Avalon VT-737", "Helios Type 69", "V76 Preamplifier", "UA 610|610-B"]
+    },
+    "UVI": {
+      "synth": ["Falcon"],
+      "sampler": ["UVI Workstation"],
+      "delay": ["Relayer", "Dual Delay X"],
+      "reverb": ["Sparkverb", "UVI Plate"],
+      "eq": ["UVI Shade|Shade"],
+      "compressor": ["UVI Opal"],
+      "modulation": ["Thorus", "Phasor", "UVI Rotary"],
+      "drums": ["Drum Replacer", "BeatHawk"]
+    },
+    "Valhalla DSP": {
+      "delay": ["Valhalla Delay", "Valhalla FreqEcho"],
+      "reverb": ["Valhalla VintageVerb", "Valhalla FutureVerb", "Valhalla Room", "Valhalla Plate", "Valhalla Shimmer", "Valhalla Supermassive"],
+      "modulation": ["Valhalla UberMod", "Valhalla Space Modulator"]
+    },
+    "VCV": {
+      "synth": ["VCV Rack"]
+    },
+    "Vengeance Sound": {
+      "synth": ["Avenger|VPS Avenger"],
+      "sampler": ["Phalanx|VPS Phalanx"],
+      "compressor": ["VPS Multiband Compressor"],
+      "sidechain": ["Multiband Sidechain|VPS Multiband Sidechain"],
+      "glitch": ["Glitch Bitch|VPS Glitch Bitch", "Tapestop|VPS Tapestop"],
+      "filter": ["Philta XL|VPS Philta XL"],
+      "metering": ["VPS Scope"],
+      "drums": ["VPS Metrum|Metrum"]
+    },
+    "Venn Audio": {
+      "limiter": ["FreeClip", "V-Clip"],
+      "width": ["Quick Haas"]
+    },
+    "VI Labs": {
+      "keys": ["Ravenscroft 275", "True Keys", "Modern U"]
+    },
+    "Vienna Symphonic Library": {
+      "orchestra": ["Vienna Synchron Player|Synchron Player", "Vienna Instruments|Vienna Instruments Pro", "Vienna Ensemble|Vienna Ensemble Pro", "Vienna Synchron Pianos|Synchron Pianos", "BBO|Big Bang Orchestra"],
+      "reverb": ["Vienna MIR|MIR Pro"]
+    },
+    "Vital Audio": {
+      "synth": ["Vital|Vitalium"]
+    },
+    "Vladislav Goncharov": {
+      "limiter": ["Limiter6|Limiter No6"]
+    },
+    "Voxengo": {
+      "delay": ["Tempo Delay", "Sound Delay"],
+      "reverb": ["OldSkoolVerb", "Pristine Space"],
+      "eq": ["GlissEQ", "HarmoniEQ", "CurveEQ", "PrimeEQ", "Marvel GEQ", "Overtone GEQ"],
+      "resonance": ["TEOTE"],
+      "compressor": ["Polysquasher", "Crunchessor", "Deft Compressor", "Marquis Compressor", "Soniformer"],
+      "limiter": ["Elephant", "Voxengo OVC-128|OVC-128"],
+      "saturation": ["Tube Amp", "Varisaturator", "Warmifier", "Shinechilla"],
+      "width": ["MSED", "Stereo Touch"],
+      "metering": ["SPAN|SPAN Plus", "Correlometer"],
+      "transients": ["TransGainer", "TransModder"],
+      "lowend": ["LF Max Punch"],
+      "guitar": ["Boogex"]
+    },
+    "W.A. Production": {
+      "synth": ["BABYLON"],
+      "sidechain": ["Pumper"],
+      "saturation": ["Combear", "BiteIt"],
+      "modulation": ["MultiBender"],
+      "width": ["ImPerfect"],
+      "transients": ["Puncher"],
+      "melody": ["InstaChord", "InstaScale"]
+    },
+    "Waldorf": {
+      "synth": ["Nave", "Largo", "PPG Wave|PPG Wave 3.V|Wave 3.V", "Microwave 1"],
+      "vocoder": ["Lector"]
+    },
+    "Wavesfactory": {
+      "delay": ["Echo Cat"],
+      "resonance": ["Equalizer|Wavesfactory Equalizer"],
+      "sidechain": ["Trackspacer"],
+            "saturation": ["Spectre", "Cassette|Cassette Transport"],
+      "transients": ["Wavesfactory Quantum|Quantum"],
+      "other": ["SnareBuzz"]
+    },
+    "XLN Audio": {
+      "keys": ["Addictive Keys"],
+      "chopping": ["Life"],
+      "lofi": ["RC-20 Retro Color|RC-20"],
+      "transients": ["DS-10 Drum Shaper|DS-10"],
+      "drums": ["Addictive Drums", "XO", "Addictive Trigger"]
+    },
+    "Yamaha": {
+      "voice": ["VOCALOID|VOCALOID6 Editor"]
+    },
+    "Youlean": {
+      "metering": ["Youlean Loudness Meter"]
+    },
+    "Zplane": {
+      "pitch": ["ELASTIQUE PITCH"],
+      "key": ["deCoda"],
+      "editing": ["PEEL", "RETUNE"]
+    },
+    "Zynaptiq": {
+      "reverb": ["ADAPTIVERB", "SUBSPACE"],
+      "eq": ["TRIUMPH"],
+      "resonance": ["UNFILTER", "INTENSITY"],
+      "glitch": ["WORMHOLE", "MORPH"],
+      "pitch": ["PITCHMAP", "PITCHMAP::COLORS"],
+      "transients": ["UNMIX::DRUMS"],
+      "cleanup": ["UNVEIL", "UNCHIRP"]
+    }
+  }
+}
