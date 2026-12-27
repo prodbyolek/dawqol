@@ -6,11 +6,12 @@ import logging
 import os
 import struct
 import sys
-from typing import Optional
+from typing import List, Optional, Sequence
 
 from pypresence import Presence
-from pypresence.exceptions import DiscordError, DiscordNotFound, InvalidID, InvalidPipe
+from pypresence.exceptions import DiscordError, DiscordNotFound, InvalidID, InvalidPipe, ServerError
 from pypresence.utils import get_ipc_path
+from PySide6.QtCore import QTextBoundaryFinder
 
 from .config import DISCORD_CLIENT_ID, LOGOS
 from .tracker import Status
@@ -22,6 +23,7 @@ MIN_UPDATE_INTERVAL = 4.0  # Discord allows 5 updates per 20 seconds
 # Discord was closed or restarted.
 HEARTBEAT_INTERVAL = 15.0
 RETRY_INTERVAL = 5.0
+REFUSED_INTERVAL = 60.0  # and a status that Discord refused is tried again after this. It can have been an odd answer to a good one
 # How long Discord gets to answer a new connection. For 20-30 s after a connection of the same app closed, as at every
 # update, Discord takes new ones but doesn't answer them (measured 2026-12-17). Trying again every RETRY_INTERVAL works.
 HANDSHAKE_SECONDS = 5.0
@@ -30,8 +32,14 @@ _NOTHING_SENT = object()
 
 
 def _fit(text: str) -> str:
-    """Discord rejects fields longer than 128 characters."""
-    return text if len(text) <= 128 else text[:127] + "…"
+    """Discord rejects fields longer than 128 UTF-16 units, where most emoji are two or more. A longer text ends after a whole sign."""
+    units = text.encode("utf-16-le", "surrogatepass")  # a window's title can have half an emoji in it
+    if len(units) <= 2 * 128:
+        return text
+    signs = QTextBoundaryFinder(QTextBoundaryFinder.BoundaryType.Grapheme, text)
+    signs.setPosition(127)
+    end = 127 if signs.isAtBoundary() else max(signs.toPreviousBoundary(), 0)
+    return units[:2 * end].decode("utf-16-le", "surrogatepass") + "…"
 
 
 def _images(status: Status) -> dict:
@@ -43,11 +51,11 @@ def _images(status: Status) -> dict:
             "small_image": daw["image"], "small_text": daw["text"]}
 
 
-def find_pipe(pipe: Optional[str] = None) -> Optional[str]:
+def find_pipe(pipe: Optional[str] = None, theirs: Sequence[str] = ()) -> Optional[str]:
     """Discord's pipe, found by its name alone. pypresence opens every match twice to test it, but Discord's pipe is
     busy for about 0.1 ms after each connection, so the second test fails (Errno 22). On 2026-12-17 that went on for
     minutes: after its update to 0.8.1 the loader was 5 minutes without Discord. Connecting itself waits while the
-    pipe is busy."""
+    pipe is busy. theirs are pipes on Windows that turned out to be somebody else's."""
     if sys.platform != "win32":
         return get_ipc_path(pipe)
     start = "discord-ipc-" if pipe is None else f"discord-ipc-{pipe}"
@@ -55,7 +63,7 @@ def find_pipe(pipe: Optional[str] = None) -> Optional[str]:
         names = sorted(name for name in os.listdir(PIPES) if name.startswith(start))
     except OSError:
         return None
-    return os.path.join(PIPES, names[0]) if names else None
+    return next((path for path in (os.path.join(PIPES, name) for name in names) if path not in theirs), None)
 
 
 class TimedPresence(Presence):
@@ -68,7 +76,16 @@ class TimedPresence(Presence):
         path = find_pipe(self.pipe)
         if path is None:
             raise DiscordNotFound
-        await self.create_reader_writer(path)
+        theirs: List[str] = []
+        while True:
+            try:
+                await self.create_reader_writer(path)
+                break
+            except PermissionError:  # two people are logged in to this PC, and this is the other one's Discord
+                theirs.append(path)
+                path = find_pipe(self.pipe, theirs) if sys.platform == "win32" else None
+                if path is None:
+                    raise
         self.send_data(0, {"v": 1, "client_id": self.client_id})
         try:
             _, length = struct.unpack("<ii", await self.sock_reader.readexactly(8))
@@ -115,6 +132,8 @@ class DiscordPresence:
         self._rpc_factory = rpc_factory
         self._rpc = None
         self._shown = _NOTHING_SENT
+        self._refused: Optional[Status] = None  # the last one that Discord said no to. It shows nothing in its place
+        self._ask_again = 0.0  # and when it's asked for that one again
         self._next_send = 0.0
         self._next_heartbeat = 0.0
         self._next_connect = 0.0
@@ -128,6 +147,8 @@ class DiscordPresence:
         """Call every tick. Rapid changes collapse into the most recent one."""
         if self._rpc is None and (now < self._next_connect or not self._connect(now)):
             return
+        if status == self._refused and now < self._ask_again:
+            status = None
         if now < self._next_send or (status == self._shown and now < self._next_heartbeat):
             return
         try:
@@ -142,6 +163,13 @@ class DiscordPresence:
                     **_images(status),
                 )
         except Exception as error:  # pypresence leaks asyncio/OS/JSON errors
+            if isinstance(error, ServerError) and status is not None:  # Discord is there, it only doesn't take this one
+                problem = f"Discord refused a status ({error})"
+                if problem not in self._told:
+                    self._told.add(problem)
+                    log.info("%s", problem)
+                self._refused, self._ask_again, self._next_send = status, now + REFUSED_INTERVAL, now + MIN_UPDATE_INTERVAL
+                return
             log.info("Lost connection to Discord (%s)", error or type(error).__name__)
             self._drop()
             self._next_connect = now + RETRY_INTERVAL
@@ -175,7 +203,7 @@ class DiscordPresence:
         log.info("Connected to Discord")
         self._told.clear()
         self._rpc = rpc
-        self._shown = _NOTHING_SENT
+        self._shown, self._refused = _NOTHING_SENT, None
         self._next_send = 0.0
         return True
 

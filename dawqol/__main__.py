@@ -8,7 +8,7 @@ import sys
 from . import APP_NAME, __version__
 from .autostart import BACKGROUND_FLAG
 from .config import data_dir, load_config
-from .install import UNINSTALL_FLAG
+from .install import UNINSTALL_FLAG, hold_unpacked
 
 
 class ConsolePresence:
@@ -78,6 +78,7 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="print the status in the terminal")
     parser.add_argument("--windows", action="store_true", help="list detected DAW windows and exit")
     args = parser.parse_args()
+    hold_unpacked()
 
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):

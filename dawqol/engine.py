@@ -45,6 +45,10 @@ class Engine:
     def state(self) -> EngineState:
         return self._state or EngineState()
 
+    @property
+    def resting(self) -> bool:
+        return self._config is None
+
     def start(self) -> None:
         self._thread.start()
 

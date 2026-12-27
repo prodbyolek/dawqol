@@ -80,16 +80,24 @@ def read_config(data: Any) -> Config:
     return Config(**valid)
 
 
-def load_config(path: Optional[Path] = None) -> Config:
-    """A missing or damaged file means defaults, never a crash."""
+def load_config(path: Optional[Path] = None, otherwise: Optional[Config] = Config()) -> Optional[Config]:
+    """A missing or damaged file means defaults, or what's given for that, never a crash."""
     path = path or config_path()
     try:
-        return read_config(json.loads(path.read_text(encoding="utf-8-sig")))
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        return read_config(data) if isinstance(data, dict) else otherwise
     except FileNotFoundError:
-        return Config()
+        return otherwise
     except (OSError, ValueError) as error:
         log.warning("Ignoring unreadable settings in %s (%s)", path, error)
-        return Config()
+        return otherwise
+
+
+def forget_config(path: Optional[Path] = None) -> None:
+    """The settings, but not the file: it tells that somebody has logged in here before (Loader.start)."""
+    path = path or config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("null", encoding="utf-8")
 
 
 def save_config(config: Config, path: Optional[Path] = None) -> None:
@@ -97,4 +105,11 @@ def save_config(config: Config, path: Optional[Path] = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(asdict(config), indent=2), encoding="utf-8")
+    put_on_disk(temporary)
     temporary.replace(path)
+
+
+def put_on_disk(path: Path) -> None:
+    """For a new file before it takes an old one's place: else a power cut right after that can leave an empty one. Waits for the disk."""
+    with open(path, "r+b") as file:
+        os.fsync(file.fileno())

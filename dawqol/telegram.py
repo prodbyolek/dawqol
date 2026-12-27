@@ -54,7 +54,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
 from . import __version__
-from .config import SITE, data_dir
+from .config import SITE, data_dir, put_on_disk
 from .keep import forget_secret, load_secret, save_secret
 
 log = logging.getLogger(__name__)
@@ -843,6 +843,7 @@ class Telegram:
             else:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 temporary.write_text(json.dumps(ending), encoding="utf-8")
+                put_on_disk(temporary)
                 temporary.replace(path)
         except OSError as error:
             log.warning("Telegram: couldn't keep what's left of logging out (%s)", error)
@@ -1404,6 +1405,7 @@ class Telegram:
             if self._unreported:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 temporary.write_text(json.dumps(self._unreported), encoding="utf-8")
+                put_on_disk(temporary)
                 temporary.replace(path)
             else:
                 path.unlink(missing_ok=True)
@@ -1472,6 +1474,7 @@ class Telegram:
             if self._tries:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 temporary.write_text(json.dumps(self._tries), encoding="utf-8")
+                put_on_disk(temporary)
                 temporary.replace(path)
             else:
                 path.unlink(missing_ok=True)
@@ -1521,6 +1524,7 @@ class Telegram:
             if self._ledger:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 temporary.write_text(json.dumps(self._ledger), encoding="utf-8")
+                put_on_disk(temporary)
                 temporary.replace(path)
             else:
                 path.unlink(missing_ok=True)

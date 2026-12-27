@@ -17,7 +17,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 from ..config import Config
 from ..daws import DawSpec, recognise
 from ..shortcuts import MODIFIERS, PLACES, Press, combination, for_daw, types_text
-from .windows import _class, _exe, _fl_class, _focus, _parents, user32
+from .windows import _class, _exe, _fl_class, _focus, _parents, _title, user32
 
 log = logging.getLogger(__name__)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -31,6 +31,7 @@ WM_KEYUP, WM_TIMER, WM_QUIT, WM_PRESS, WM_CONFIGURE = 0x0101, 0x0113, 0x0012, 0x
 EXTENDED, RELEASED = 0x01, 0x80  # in _KeyEvent.flags
 TO_SCAN, TO_CHARACTER, SCAN_TO_KEY, TO_LONG_SCAN = 0, 2, 3, 4  # for MapVirtualKeyExW
 EDIT, DOCUMENT, WINDOW, PANE = 50004, 50030, 50032, 50033  # UI Automation control types
+GW_OWNER = 4  # for GetWindow
 NOTHING_KEY = 0xE8  # no key has this code. Pressing it stops a released Alt from opening the menu
 CHARACTER = 0xE7  # a program types text directly, without saying which key
 WINDOWS_KEYS = (0x5B, 0x5C)
@@ -82,6 +83,8 @@ user32.GetKeyboardLayout.restype = wintypes.HKL
 user32.MapVirtualKeyExW.argtypes = [wintypes.UINT, wintypes.UINT, wintypes.HKL]
 user32.VkKeyScanExW.argtypes = [wintypes.WCHAR, wintypes.HKL]
 user32.VkKeyScanExW.restype = ctypes.c_short
+user32.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
+user32.GetWindow.restype = wintypes.HWND
 user32.SetTimer.argtypes = [wintypes.HWND, ctypes.c_size_t, wintypes.UINT, ctypes.c_void_p]
 user32.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
 user32.PeekMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT, wintypes.UINT]
@@ -167,7 +170,7 @@ class ShortcutKeys:
         if known:
             spec, version = known
             self._live = spec.key == "live"
-            if _takes_shortcuts(spec, _class(window)):
+            if _takes_shortcuts(spec, window):
                 self._presses = for_daw(self._config, spec, version)
             before = self.labels, self.blocked
             self.labels, self.blocked = _labels(user32.GetKeyboardLayout(thread)), _is_out_of_reach(pid.value)
@@ -267,10 +270,15 @@ class ShortcutKeys:
         user32.SendInput(len(inputs), inputs, ctypes.sizeof(_Input))
 
 
-def _takes_shortcuts(spec: DawSpec, window_class: str) -> bool:
-    """The DAW's own windows, not its dialogs or Live's plugins. FL Studio can also detach its piano roll and others."""
-    return window_class == spec.main_class or (
-        spec.key == "fl" and window_class.startswith("T") and window_class.endswith("Form"))
+def _takes_shortcuts(spec: DawSpec, window) -> bool:
+    """The DAW's own windows, not its dialogs or Live's plugins. FL Studio can also detach its piano roll and others.
+
+    Live's Settings and dialogs are the same kind of window as its main one, but they belong to that one and don't have its title.
+    """
+    window_class = _class(window)
+    if spec.key == "live":
+        return window_class == spec.main_class and (not user32.GetWindow(window, GW_OWNER) or bool(spec.title_suffix.search(_title(window))))
+    return window_class == spec.main_class or window_class.startswith("T") and window_class.endswith("Form")
 
 
 def _held_modifiers() -> Optional[List[str]]:
@@ -300,9 +308,10 @@ def _labels(layout) -> Dict[str, str]:
     labels = {}
     for place, usual in US_LABELS.items():
         key = user32.MapVirtualKeyExW(PLACES[place], SCAN_TO_KEY, layout)
-        character = chr(user32.MapVirtualKeyExW(key, TO_CHARACTER, layout) & 0xFFFF).upper()
+        character = chr(user32.MapVirtualKeyExW(key, TO_CHARACTER, layout) & 0xFFFF)
+        character = character.upper() if len(character.upper()) == 1 else character  # there is no big "ß"
         if character != usual and character.isprintable() and character.strip():
-            labels[place] = character[0]
+            labels[place] = character
     return labels
 
 

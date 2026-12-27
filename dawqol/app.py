@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
 
 from . import APP_NAME, __version__, autostart, install
 from .backends import get_fl, get_live, get_shortcut_keys, get_window_lister
-from .config import SITE, Config, config_path, load_config, save_config
+from .config import SITE, Config, config_path, forget_config, load_config, save_config
 from .discord import DiscordPresence
 from .engine import Engine, EngineState
 from .keep import forget_login, load_login, save_login
@@ -191,6 +191,18 @@ class LoginWindow(QWidget):
 SERVER_GONE = QLocalSocket.LocalSocketError.ServerNotFoundError  # no pipe there at all, not just a busy one
 
 
+class _Door(QLocalServer):
+    """Makes the socket for each connection here. PySide finds one that Qt has made (nextPendingConnection) by its address, and now and
+    then it still knows an older one there: nobody would answer the new one then."""
+
+    came = Signal(object)
+
+    def incomingConnection(self, handle: int) -> None:
+        socket = QLocalSocket(self)
+        socket.setSocketDescriptor(handle)
+        self.came.emit(socket)
+
+
 class SingleInstance(QObject):
     """Only one loader runs. Opening it again reaches the running one, and a newer one takes over."""
 
@@ -201,9 +213,9 @@ class SingleInstance(QObject):
         super().__init__()
         self._name = name
         self._version = version
-        self._server = QLocalServer(self)
+        self._server = _Door(self)
         self._server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
-        self._server.newConnection.connect(self._on_connection)
+        self._server.came.connect(self._on_connection)
 
     def claim(self, background: bool, wait_silent: bool = False) -> bool:
         """Whether this one may run. When another runs already: not before that has closed, and that's only asked of an
@@ -221,7 +233,7 @@ class SingleInstance(QObject):
         if connected:
             socket.write(json.dumps({"version": self._version, "open": not background}).encode())
             socket.waitForBytesWritten(500)
-            answered = socket.waitForReadyRead(2000)
+            answered = socket.bytesAvailable() > 0 or socket.waitForReadyRead(2000)  # it can be there already, and then nothing more comes
             if answered and bytes(socket.readAll().data()) != b"take over":
                 return False  # it runs on, and shows its window when asked to
             if not answered and not wait_silent:  # it's busy starting or quitting (Telegram.stop() can take minutes), or uninstalling
@@ -248,8 +260,7 @@ class SingleInstance(QObject):
             socket.abort()
         return False
 
-    def _on_connection(self) -> None:
-        socket = self._server.nextPendingConnection()
+    def _on_connection(self, socket: QLocalSocket) -> None:
         socket.readyRead.connect(lambda: self._on_message(socket))
         socket.disconnected.connect(socket.deleteLater)
 
@@ -375,6 +386,10 @@ class Loader(QObject):
         if not token:
             return
         try:
+            forget_config()  # before the login, or a start after a crash would take somebody else's settings for this person's
+        except OSError:
+            log.exception("Could not forget the settings of whoever used this computer before")
+        try:
             save_login(token)
         except OSError:
             log.exception("Could not save the login, it only lasts until the loader closes")
@@ -384,7 +399,7 @@ class Loader(QObject):
             except OSError:
                 log.exception("Could not change starting with the computer")
         self.window.hide()
-        self._connect(token)
+        self._connect(token, new=True)
         self._say("This computer is connected", "The loader keeps running down here. Change everything on dawqol.com.")
 
     def log_out(self) -> None:
@@ -413,10 +428,12 @@ class Loader(QObject):
 
     # Live connection
 
-    def _connect(self, token: str) -> None:
+    def _connect(self, token: str, new: bool = False) -> None:
+        """new: somebody has just logged in, so the settings that this computer has can be another person's."""
         self._token = token
-        config = load_config()
-        self._configure(config)
+        saved = None if new else load_config(otherwise=None)
+        config = saved or Config()
+        self._configure(config, known=saved is not None)
         self._link = link = Link(
             token, config, autostart,
             on_config=lambda config: self._apply(link, config),
@@ -433,8 +450,9 @@ class Loader(QObject):
         link.start()
         link.report(self.engine.state)
 
-    def _configure(self, config: Optional[Config]) -> None:
-        self.engine.configure(config)
+    def _configure(self, config: Optional[Config], known: bool = True) -> None:
+        """known: whether that's what this person has set. Nothing goes to Discord until it is."""
+        self.engine.configure(config if known else None)
         if self.keys:
             self.keys.configure(config)
         for helper in filter(None, (self.skins, self.fl_skins)):
@@ -512,7 +530,7 @@ class Loader(QObject):
         text = {
             "online": f"Connected as {state.name}",
             "connecting": "Connecting to dawqol.com",
-            "offline": "Offline, using your last settings",
+            "offline": "Offline, waiting for your settings" if self.engine.resting else "Offline, using your last settings",
             "waitlist": "Waiting for beta access",
         }.get(state.kind, "Not logged in")
         self._status.setText(text)
@@ -562,7 +580,9 @@ def run_app(background: bool = False) -> int:
 
 def run_uninstall() -> int:
     app = QCoreApplication.instance() or QCoreApplication(sys.argv[:1])  # noqa: F841, the connection below needs one
-    if not SingleInstance(version="9999").claim(background=True, wait_silent=True):  # closes the running loader
+    install.clean_up_unpacked()  # first: what the running loader unpacked is still in use now, and it takes that away itself
+    instance = SingleInstance(version="9999")  # kept until all is removed, so that one that's opened meanwhile doesn't run
+    if not instance.claim(background=True, wait_silent=True):  # closes the running loader
         log.warning("The running loader didn't close, so nothing was removed")  # two at once would share its files and logins
         warn("dawqol is still running and didn’t close. Quit it from the tray, then uninstall again.")
         return 1

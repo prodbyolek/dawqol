@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from .config import data_dir
+from .config import data_dir, put_on_disk
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +50,7 @@ def save_secret(name: str, data: bytes) -> None:
     temporary.unlink(missing_ok=True)
     with open(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600), "wb") as file:
         file.write(data)
+    put_on_disk(temporary)
     temporary.replace(path)
 
 

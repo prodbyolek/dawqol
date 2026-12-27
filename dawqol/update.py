@@ -7,6 +7,7 @@ even someone who took over the server couldn't put another program on people's c
 from __future__ import annotations
 
 import hashlib
+import http.client
 import logging
 import threading
 import time
@@ -44,22 +45,29 @@ def is_genuine(release: dict) -> bool:
 
 
 def fetch(release: dict, token: str, target: Path) -> None:
-    """Download a release. Afterwards the file is certain to be the signed one."""
+    """Download a release. Afterwards the file is certain to be the signed one. When something goes wrong none stays: on a full disk it
+    would take the last room, and then a DAW can't save."""
     if not is_genuine(release):
         raise NotGenuine
     request = urllib.request.Request(
         f"{SITE}/connect/loader", headers={"Authorization": f"Bearer {token}", "User-Agent": USER_AGENT})
     digest, size = hashlib.sha256(), 0
-    with urllib.request.urlopen(request, timeout=30, context=tls()) as reply, open(target, "wb") as file:
-        while chunk := reply.read(1 << 16):
-            size += len(chunk)
-            if size > MOST_BYTES:
-                break
-            digest.update(chunk)
-            file.write(chunk)
-    if size > MOST_BYTES or digest.hexdigest() != release["sha256"]:
-        target.unlink()
-        raise OSError("the download is damaged")
+    try:
+        with urllib.request.urlopen(request, timeout=30, context=tls()) as reply, open(target, "wb") as file:
+            while chunk := reply.read(1 << 16):
+                size += len(chunk)
+                if size > MOST_BYTES:
+                    break
+                digest.update(chunk)
+                file.write(chunk)
+        if size > MOST_BYTES or digest.hexdigest() != release["sha256"]:
+            raise OSError("the download is damaged")
+    except Exception:
+        try:
+            target.unlink(missing_ok=True)
+        except OSError:
+            pass  # another program holds it, and what went wrong before is what counts
+        raise
 
 
 class Updater:
@@ -99,7 +107,7 @@ class Updater:
             except NotGenuine:
                 log.error("The offered version %s isn't signed by dawqol, ignoring it", release.get("version"))
                 return False
-            except OSError as error:
+            except (OSError, http.client.HTTPException) as error:  # the second when an answer breaks off
                 log.warning("Could not update (%s)", error)
                 continue
             time.sleep(TAKEOVER_SECONDS)

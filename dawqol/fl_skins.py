@@ -8,7 +8,11 @@ A closed FL is dressed where it looks when it starts: "__current.flstheme" in th
 "Note color presets/Auto saved.ncp" and the wallpaper in FL's settings. An open FL picks the theme in its own settings
 (backends/fl_windows.py), and when that doesn't work, it gets the theme when it's closed, unless you picked another one
 by then. What FL wore before the first theme from here, open or closed, is kept for "Back to the theme from before",
-which waits until FL is closed. After going back, it's kept again with the next theme from here.
+which waits until FL is closed. That's looked at when a theme is chosen, before any file of it is in FL's folder, and once
+more right before it goes on, as long as none of ours is on. After that it stays, unless you picked another theme in FL
+since: FL's settings name its file then. Only a moved slider doesn't count. It's often nowhere else, so it's also in a
+file beside our themes, for when this loader's memory is gone. What's from here is never taken for it: when it's sure that
+FL wears one of ours, and nobody knows any more what was there, FL gets its own look back.
 
 What the dashboard hears about it is in "report", like Live's, with "fls" instead of "lives". Its step is "waiting"
 (why: "hidden", "busy", "picture" while the wallpaper can't be downloaded, or "open" while going back has to wait for FL
@@ -33,18 +37,24 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from .config import SITE, data_dir
+from .config import SITE, data_dir, put_on_disk
 from .skins import COLOUR, is_name
 
 log = logging.getLogger(__name__)
 
 POLL_SECONDS, SOON = 2.0, 0.5
 TRIES = 4  # for what should work, but didn't
+ASK_AGAIN = 30.0, 300.0  # seconds until a picture that didn't come is asked for again: one of the chosen theme, after some tries, or of another one
+HELD = 15  # looks to wait while another program has the loader's memory. After that nobody will ever read it
+AGAIN = 30.0  # seconds until another try at what couldn't be written, because another program had it
 FOLDER = "dawqol"  # ours, in FL's Themes folder
 CURRENT = "__current.flstheme"  # what FL wears when it starts
 NOTES = Path("Note color presets", "Auto saved.ncp")  # its note colours when it starts, relative to "Settings"
+BEFORE = "before.json"  # what FL wore before the first theme from here, beside ours. FL only lists files with the ending of themes
+OURS = re.compile(rf"(?:^|[\\/]Themes[\\/]){FOLDER}[\\/][^\\/]+$", re.IGNORECASE)  # where FL's settings point to when that's from here
 MARK = (255, 0, 254)  # the colour of a theme's picture while it's being looked for in FL's list
 AS_RGB = {"Selected", "TextColor"}  # every other colour is written the other way round
+SLIDERS = {"Hue", "Saturation", "Lightness", "Contrast", "Text"}  # what people move in FL's settings to change the whole theme
 # Every key in the order FL writes them. (Number), [text], the others colours.
 KEYS = [key for key in (
     "(Hue) (Saturation) (Lightness) (Contrast) (Text) Selected Highlight Mute Option StepEven StepOdd (Lightmode) (OverrideClips) "
@@ -115,6 +125,11 @@ def notes_text(values: Dict[str, Any]) -> Optional[str]:
     return "".join(f"Color{at}=00{(colour[5:7] + colour[3:5] + colour[1:3]).upper()}\r\n" for at, colour in enumerate(colours))
 
 
+def palette(text: Optional[str]) -> List[tuple]:
+    """The colours in that list. FL writes FF in front of them, and we 00."""
+    return re.findall(r"(COLOR\d+)=..([0-9A-F]{6})", (text or "").upper())
+
+
 def marker() -> bytes:
     """A PNG of 256 × 144 pixels in a colour that no theme's picture has."""
     def chunk(kind: bytes, data: bytes) -> bytes:
@@ -131,10 +146,43 @@ def read(path: Path) -> Optional[bytes]:
         return None
 
 
+def read_theirs(path: Path) -> Optional[str]:
+    """None only when it isn't there. Raises OSError when it can't be read right now."""
+    try:
+        return path.read_bytes().decode("utf-8", "replace")
+    except FileNotFoundError:
+        return None
+
+
+def is_look(found: Any) -> bool:
+    """Whether that's all of what FL looked like, the way FlSkins keeps it."""
+    def text(value: Any) -> bool:
+        return value is None or isinstance(value, str)
+    return (isinstance(found, dict) and {"current", "notes", "settings"} <= set(found) and all(text(found.get(key)) for key in ("current", "notes", "name"))
+            and isinstance(found["settings"], dict) and all(isinstance(values, dict) and all(map(text, values.values())) for values in found["settings"].values()))
+
+
+def names_in(look: dict) -> List[str]:
+    """The theme files that FL's settings name. Each version of FL names the one that was picked in it last, so FL wears one of them at most."""
+    return [values["LastThemeFilename"] for values in look["settings"].values() if values.get("LastThemeFilename")]
+
+
+def name_of(look: dict) -> str:
+    """The theme's file. When the versions of FL name different ones, nobody can tell which it was, unless that's kept with the look."""
+    names = {values["LastThemeFilename"] for values in look["settings"].values() if values.get("LastThemeFilename") is not None}  # "" is FL's own look
+    return look["name"] or "" if "name" in look else names.pop() if len(names) == 1 else ""
+
+
+def their_wallpaper(values: dict) -> bool:
+    """Whether a version of FL shows a wallpaper of theirs. With another BackMode it's only left over from before."""
+    return values.get("BackMode") == "0" and bool(values.get("BackPicFileName")) and not OURS.search(values["BackPicFileName"])
+
+
 def write(path: Path, data: bytes) -> None:
     """All at once, so that FL never sees half a file."""
     temporary = path.with_name("dawqol.tmp")
     temporary.write_bytes(data)
+    put_on_disk(temporary)
     for attempt in range(5):
         try:
             os.replace(temporary, path)
@@ -155,6 +203,17 @@ def remove(path: Path) -> None:
 
 def sha256(data: Optional[bytes]) -> str:
     return hashlib.sha256(data).hexdigest() if data is not None else ""
+
+
+def hash_of(path: Path) -> str:
+    """Of what's in a file of theirs, or of nothing when it isn't there. Raises OSError when nobody lets us look, or not right now, so that's tried again:
+    a hash that fits no file would make one of ours that was cut off half way look like a look of theirs."""
+    return sha256((read_theirs(path) or "").encode("utf-8", "surrogateescape"))
+
+
+def list_of(path: Path) -> str:
+    """The hash of the note colours in a list of FL's, whether FL or we wrote it. Raises OSError like hash_of."""
+    return sha256(repr(palette(read_theirs(path))).encode())
 
 
 def download(token: str, wanted: str) -> bytes:
@@ -183,15 +242,25 @@ class FlSkins:
         self._path = path or data_dir() / "fl_skins.json"
         # skin: {"revision", "name", "keep"}. themes: name -> {"values", "picture", "thumbnail"} of everything that's in FL because of us.
         # folders: Themes folder -> {"revision": the last one it followed, "by_hand", "worn": the last one of ours FL put on,
-        #   "before": {"current", "notes", "settings"} from before the first one of ours, "files": name -> fingerprint,
-        #   "unpicked": the colours FL wore when it couldn't be operated: it gets the theme once it's closed, if it still wears those}
+        #   "before": {"current", "notes", "settings", "name": its file, for the page} from before the first one of ours, "files": name -> fingerprint,
+        #   "seen": what FL wore when that was looked at, "lists": which note colours the last ones of ours brought along,
+        #   "begun": while one of ours goes on into a closed FL, until that's done, the hashes of the look it wore then, of its note colours then and of ours:
+        #   a loader that was ended half way, or that couldn't write all of it, leaves a mix of ours and theirs, and that's no new look of theirs,
+        #   "unpicked": the colours FL wore when it couldn't be operated: it gets the theme once it's closed, if it still wears those,
+        #   "alone": whether an open FL put it on, so that the other versions still have their own wallpapers}
         self._memory: Dict[str, Any] = {"skin": None, "themes": {}, "folders": {}}
-        self._remember()
+        self._held = HELD
+        self._remembers = self._remember()
+        self._beside: set = set()  # Themes folders whose look from before was written down beside our themes, since this loader started
+        self._seen: Optional[tuple] = None  # the folder and the choice that it was looked at for, before our files changed there
         self._offered: Optional[dict] = None
         self._resting = True
         self._folder: Optional[Path] = None
         self._blocked = False
+        self._looked = 0.0
+        self._trouble = ""  # what was logged about files that can't be written
         self._failures = 0
+        self._missing: Dict[str, tuple] = {}  # hash of a picture that didn't come -> how often it was asked for, and when
         self.report: Dict[str, Any] = {}
         self._tell()
         self._wake = threading.Event()
@@ -236,36 +305,51 @@ class FlSkins:
             self._wake.clear()
 
     def tick(self) -> None:
+        self._remembers = self._remembers or self._remember()
+        if not self._remembers:
+            return
         offered, self._offered = self._offered, None
         news = offered is not None and self._accept(offered)
         folder = self._fl.themes_folder() if self._fl.installed() else None
-        if folder != self._folder or news:
-            self._folder, self._blocked = folder, False
+        if folder != self._folder or news or self._blocked and time.monotonic() - self._looked > AGAIN:
+            self._folder, self._blocked, self._looked = folder, False, time.monotonic()
         skin = self._memory["skin"]
         if not folder or self._blocked:
             return self._tell("failed", "folder") if folder and skin else self._tell()
+        if skin and self._notes(folder)["revision"] != skin["revision"] and self._seen != (folder, skin["revision"]):
+            self._keep_before(folder, goes_on=bool(skin["name"]) or not self._notes(folder)["worn"])  # what's only just coming can't be what FL wears
+            self._seen = folder, skin["revision"]
         try:
             self._update_files(folder)
         except PictureMissing:
             return self._tell("waiting", "picture") if skin else self._tell()
         except OSError as error:
-            log.warning("Can't write into %s (%s)", folder, error)
-            self._blocked = True
+            self._stuck(folder, error)
             return self._tell("failed", "folder") if skin else self._tell()
         if not skin:
             return self._tell()
         notes, windows = self._notes(folder), self._fl.running()
         if notes["revision"] == skin["revision"]:
-            if notes["by_hand"] and skin["name"] and self._wears(folder, skin["name"]):
-                notes.update(by_hand=False, unpicked=None)  # you picked it yourself
+            if skin["name"] and (notes["by_hand"] or not notes["worn"]) and self._wears(folder, skin["name"]):
+                self._put_on(notes, by_hand=False, alone=True)  # you picked it yourself. An older loader didn't write down that it's on
                 self._save()
+            if skin["name"] and (folder not in self._beside or notes["by_hand"]):
+                self._keep_before(folder, goes_on=notes["by_hand"])  # an older loader put it on, or it still has to be picked, and until then you can pick another one
             if notes["unpicked"] is not None and not windows:
                 return self._dress_closed(folder, picked=True)
+            if notes.get("alone") and not notes["by_hand"] and not windows:
+                self._dress_others(folder)
             return self._tell(*(("failed", "pick") if notes["by_hand"] else ("done", "" if windows else "closed")))
         if not windows:
             return self._dress_closed(folder)
         if not skin["name"]:
-            return self._tell("waiting", "open") if notes["before"] else self._followed(folder)
+            self._keep_before(folder, goes_on=not notes["worn"])
+            if notes["worn"] or any(notes["before"][key] != value for key, value in self._look(folder).items()):
+                return self._tell("waiting", "open")
+            if (folder / FOLDER / BEFORE).exists():  # so a computer that shares the folder, or a loader without its memory, doesn't bring that back later
+                self._write_down(folder, {**notes["before"], "back": skin["revision"]})
+            notes.update(before=None, begun=None, lists=[])  # none of ours came on
+            return self._followed(folder)
         why = self._fl.busy(windows[0])
         if why:
             return self._tell("waiting", why)
@@ -285,7 +369,7 @@ class FlSkins:
             return False
         if name is not None and (not memory["skin"] or memory["skin"]["revision"] != revision):
             memory["themes"][name] = {"values": values, "picture": pictures[0], "thumbnail": pictures[1]}
-        memory["skin"], self._failures = skin, 0
+        memory["skin"], self._failures, self._missing = skin, 0, {}
         memory["themes"] = {each: theme for each, theme in memory["themes"].items() if each in keep or each == name}
         self._save()
         return True
@@ -307,21 +391,28 @@ class FlSkins:
         return theme_text(values, picture or "")
 
     def _update_files(self, folder: Path) -> None:
-        """Puts every theme of ours into FL's folder, with its pictures, and takes away the ones deleted on dawqol.com."""
-        notes, themes = self._notes(folder), self._memory["themes"]
+        """Puts every theme of ours into FL's folder, with its pictures, and takes away the ones deleted on dawqol.com. Raises PictureMissing when the
+        chosen one isn't whole. dawqol.com only has the finished pictures of what's worn, so an older one's may be gone for good."""
+        notes, themes, waits = self._notes(folder), self._memory["themes"], False
+        chosen = self._memory["skin"] and self._memory["skin"]["name"]
         if themes:
             (folder / FOLDER).mkdir(parents=True, exist_ok=True)
-        for name, theme in themes.items():
-            paths, text = self._paths(folder, name), self._text(name, theme).encode("utf-8")
+        for name, theme in sorted(themes.items(), key=lambda each: each[0] != chosen):
+            paths, text, changed = self._paths(folder, name), self._text(name, theme).encode("utf-8"), False
             if read(paths["theme"]) != text:
                 write(paths["theme"], text)
             for kind in ("picture", "thumbnail"):
                 wanted = theme[kind]
                 if wanted and sha256(read(paths[kind])) != wanted:
-                    write(paths[kind], self._download(wanted))
+                    try:
+                        write(paths[kind], self._download(wanted, name == chosen))
+                    except PictureMissing:
+                        waits = waits or name == chosen
+                        changed = changed or paths[kind].exists()  # it's somebody's own now
                 elif not wanted:
                     remove(paths[kind])
-            notes["files"][name] = self._fingerprint(folder, name)
+            if not changed:
+                notes["files"][name] = self._fingerprint(folder, name)
         worn = notes["worn"]
         for name in [each for each in notes["files"] if each not in themes and each != worn]:  # FL needs the wallpaper of what it wears
             if self._fingerprint(folder, name) == notes["files"][name]:  # or else someone changed it, so it isn't ours any more
@@ -329,8 +420,14 @@ class FlSkins:
                     remove(path)
             del notes["files"][name]
         self._save()
+        if waits:
+            raise PictureMissing
 
-    def _download(self, wanted: str) -> bytes:
+    def _download(self, wanted: str, chosen: bool) -> bytes:
+        tries, asked = self._missing.get(wanted, (0, 0.0))
+        if tries >= (TRIES if chosen else 1) and time.monotonic() - asked < ASK_AGAIN[not chosen]:
+            raise PictureMissing
+        self._missing[wanted] = tries + 1, time.monotonic()
         try:
             data = self._fetch(wanted)
         except Exception as error:
@@ -338,10 +435,16 @@ class FlSkins:
             raise PictureMissing from error
         if sha256(data) != wanted:
             raise PictureMissing
+        del self._missing[wanted]
         return data
 
     def _fingerprint(self, folder: Path, name: str) -> str:
         return sha256(b"".join(sha256(read(path)).encode() for path in self._paths(folder, name).values()))
+
+    def _stuck(self, folder: Path, error: OSError) -> None:
+        if str(error) != self._trouble:  # it's tried again and again
+            log.warning("Can't write into %s (%s)", folder, error)
+        self._trouble, self._blocked = str(error), True
 
     # Wearing
 
@@ -349,44 +452,223 @@ class FlSkins:
         """Writes what FL wears when it starts. picked: it was open and couldn't be operated before."""
         skin, notes = self._memory["skin"], self._notes(folder)
         current_path, notes_path = folder / CURRENT, folder.parent / NOTES
-        if picked:
-            unpicked, notes["unpicked"] = notes["unpicked"], None
-            if self._colours(self._worn(folder)) != unpicked:
-                self._save()
-                return self._tell("failed", "pick")  # you picked another one in FL meanwhile
-        self._keep_before(folder)
+        if picked and self._colours(read_theme(read_theirs(current_path) or "")) != notes["unpicked"]:
+            notes["unpicked"] = None
+            self._save()
+            return self._tell("failed", "pick")  # you picked another one in FL meanwhile
+        self._keep_before(folder, goes_on=bool(skin["name"]) or not notes["worn"])  # when none of ours came on, "Back" changes nothing
         try:
             if skin["name"]:
                 theme = self._memory["themes"][skin["name"]]
-                write(current_path, self._text(skin["name"], theme, current=True).encode("utf-8"))
                 colours = notes_text(theme["values"])
+                notes["begun"] = notes.get("begun") or [hash_of(current_path), list_of(notes_path), sha256(repr(palette(colours)).encode())]
+                self._save()
                 if colours:
                     notes_path.parent.mkdir(parents=True, exist_ok=True)
                     write(notes_path, colours.encode("utf-8"))
                 self._fl.dress(self._settings(skin["name"], theme))
-                notes.update(worn=skin["name"], by_hand=False)
+                write(current_path, self._text(skin["name"], theme, current=True).encode("utf-8"))  # last, so FL wears "unpicked" until all of it worked
+                self._put_on(notes, by_hand=False)
             else:
-                before = notes["before"]
-                for path, text in ((current_path, before["current"]), (notes_path, before["notes"])):
-                    write(path, text.encode("utf-8")) if text is not None else remove(path)
+                before, known = notes["before"], self._written_down(folder) or {}
+                if known.get("back") != skin["revision"]:  # or else it went back already, with the loader from before this one or on another computer
+                    for path, text in ((current_path, before["current"]), (notes_path, before["notes"])):
+                        if text is None:
+                            remove(path)
+                            continue
+                        path.parent.mkdir(parents=True, exist_ok=True)  # FL's folder can be a new one
+                        write(path, text.encode("utf-8"))
                 self._fl.restore(before["settings"])
-                notes.update(worn="", before=None)  # what you pick in FL from now on is what the next theme comes back to
+                notes.update(worn="", before=None, begun=None, lists=[])  # what you pick in FL from now on is what the next theme comes back to
+                if (folder / FOLDER / BEFORE).exists():
+                    self._write_down(folder, {**before, "back": skin["revision"]})
         except OSError as error:
-            log.warning("Can't dress FL in %s (%s)", folder, error)
-            self._blocked = True
+            self._stuck(folder, error)
             return self._tell("failed", "folder")
         log.info("FL wears %s when it starts", skin["name"] or "the theme from before")
+        notes["alone"] = False
         self._followed(folder, closed=True)
 
-    def _keep_before(self, folder: Path) -> None:
-        """What FL wears now, for "Back to the theme from before", unless a theme from here came first."""
+    def _dress_others(self, folder: Path) -> None:
+        """All versions of FL wear the same theme, but each has its own settings for the wallpaper, and an open one only writes its own."""
+        name, notes = self._memory["skin"]["name"], self._notes(folder)
+        notes["alone"] = False
+        if name and self._wears(folder, name):  # or else you picked another one since
+            self._keep_before(folder)
+            settings = self._settings(name, self._memory["themes"][name])
+            others = [path for path, values in self._fl.remember(WALLPAPER).items()
+                      if (values["LastThemeFilename"] or "").lower() != settings["LastThemeFilename"].lower()]
+            try:
+                self._fl.restore(dict.fromkeys(others, settings))
+            except OSError as error:
+                log.warning("Can't dress the other versions of FL (%s)", error)
+        self._save()
+
+    def _put_on(self, notes: dict, **more: Any) -> None:
+        """FL wears the chosen theme now."""
+        name, lists = self._memory["skin"]["name"], notes.get("lists", [])
+        colours = palette(notes_text(self._memory["themes"][name]["values"]))
+        if colours:  # or else FL keeps the ones it had
+            lists = [*lists, sha256(repr(colours).encode())][-9:]
+        notes.update(more, worn=name, unpicked=None, seen=None, begun=None, lists=lists)
+
+    def _keep_before(self, folder: Path, goes_on: bool = False) -> None:
+        """What FL wore before the first theme from here, for "Back to the theme from before". goes_on: the next one from here is about to go on, so what FL
+        wears now is what it comes back to, when that's theirs: as none of ours is on, or as you picked another theme in FL since."""
         notes = self._notes(folder)
-        if notes["before"] is None:
-            current, colours = read(folder / CURRENT), read(folder.parent / NOTES)
-            notes["before"] = {"current": current.decode("utf-8", "replace") if current is not None else None,
-                               "notes": colours.decode("utf-8", "replace") if colours is not None else None,
-                               "settings": self._fl.remember(WALLPAPER)}
+        before, worn, seen, begun = notes["before"], notes["worn"], notes.get("seen"), notes.get("begun")
+        nobody_knows = before is None
+        if before and "name" not in before:  # an older loader kept it, and that may be ours
+            kept, before = before, self._theirs(folder, before, self._written_down(folder))
+            nobody_knows = kept["current"] is not None and before["current"] is None
+        if goes_on and not nobody_knows and self._unchanged(folder, begun):
+            pass  # one of ours was cut off half way, and nobody picked anything in FL since
+        elif nobody_knows or goes_on:
+            begun = None  # what was cut off half way is over: FL wears something else by now
+            look = self._look(folder)
+            was, seen = seen, [sha256(json.dumps(each).encode()) for each in ([look["current"], *names_in(look)], look)]
+            if before and was and seen[0] == was[0]:  # so it was looked at already, and since then our folder may have got a theme that's much like it
+                if seen != was and not worn and before["current"] == look["current"]:
+                    before = self._theirs(folder, {**look, "name": before["name"]}, before)  # FL writes its note colours when it closes
+            elif nobody_knows or not worn:
+                before = self._theirs(folder, look, before or self._written_down(folder))
+                worn = "" if worn and self._from_here(folder, look) is False else worn  # none of ours is on, so what they change from now on is theirs too
+            else:
+                picked = self._picked_since(folder, look, before)
+                before, worn = (picked, "") if picked else (before, worn)
+        if (before, worn, seen, begun) != (notes["before"], notes["worn"], notes.get("seen"), notes.get("begun")):
+            notes.update(before=before, worn=worn, seen=seen, begun=begun)
             self._save()
+        new = {path: values for path, values in self._fl.remember(WALLPAPER).items() if path not in notes["before"]["settings"]}
+        if new:  # a version of FL that was installed since then
+            notes["before"]["settings"].update(self._theirs(folder, {"current": None, "notes": None, "settings": new}, None)["settings"])
+            self._save()
+        if self._memory["skin"]["name"]:
+            self._beside.add(folder)
+            self._write_down(folder, notes["before"])
+
+    @staticmethod
+    def _unchanged(folder: Path, begun: Any) -> bool:
+        """Whether FL still wears what it wore when one of ours began to go on, with the note colours it had then or ours: nobody picked anything since."""
+        return isinstance(begun, list) and len(begun) > 1 and begun[0] == hash_of(folder / CURRENT) and list_of(folder.parent / NOTES) in begun[1:]
+
+    @staticmethod
+    def _write_down(folder: Path, look: dict) -> None:
+        beside, data = folder / FOLDER / BEFORE, json.dumps(look).encode("utf-8")
+        try:
+            if read(beside) != data:
+                beside.parent.mkdir(parents=True, exist_ok=True)
+                write(beside, data)
+        except OSError as error:
+            log.warning("Can't write %s (%s)", beside, error)  # the loader's memory has it too
+
+    def _picked_since(self, folder: Path, look: dict, before: dict) -> Optional[dict]:
+        """What FL wears now, when that's a theme that somebody picked in it since then, and none of ours: its settings name another file than before. Or FL
+        wears that file again, with something that's not in the file."""
+        picked, again, others, wallpaper = {}, {}, {}, False
+        for path, values in look["settings"].items():
+            name, its = values["LastThemeFilename"] or "", before["settings"].get(path, {})
+            if OURS.search(name) or not name:
+                others[path] = its if name else values
+            elif name != its.get("LastThemeFilename"):
+                picked[path] = values
+            else:
+                again[path] = values if their_wallpaper(values) else its  # picking it again takes the wallpaper away
+                wallpaper = wallpaper or their_wallpaper(values)
+        its_own = {**look, "settings": {**others, **again, **picked}}
+        if picked:
+            ours, file = self._from_here(folder, its_own), self._its_file(folder, its_own)
+            if ours or ours is None and not file:
+                return None
+        else:
+            file = self._its_file(folder, {**look, "settings": again})
+            if not file or self._from_here(folder, look) is not False or not wallpaper and self._fits(look, [self._file(folder, file)]) == 2:
+                return None
+        return self._theirs(folder, {**its_own, "name": file or name_of({"settings": picked})}, before)
+
+    def _look(self, folder: Path) -> dict:
+        """What FL wears when it starts. Raises OSError like read_theirs."""
+        return {"current": read_theirs(folder / CURRENT), "notes": read_theirs(folder.parent / NOTES), "settings": self._fl.remember(WALLPAPER)}
+
+    def _written_down(self, folder: Path) -> Optional[dict]:
+        """The look from before the first theme from here, out of the file beside our themes: that stays when somebody uninstalls the loader, and moves
+        along with FL's folder. Or what's known from the folder that FL had until then."""
+        try:
+            beside = json.loads(read_theirs(folder / FOLDER / BEFORE) or "null")
+        except ValueError:
+            beside = None  # damaged
+        others = [notes["before"] for path, notes in reversed(self._memory["folders"].items()) if path != os.path.normcase(folder)]
+        return next((look for look in (beside, *others) if is_look(look) and ("name" in look or not self._from_here(folder, look))), None)  # with a name, somebody looked
+
+    def _from_here(self, folder: Path, look: dict) -> Optional[bool]:
+        """Whether that's a theme out of our folder, also when somebody moved its sliders since. None when nobody can tell: one of ours may have been made from
+        a look of theirs. FL's settings say it when all of its versions name one of ours, and our wallpaper does. A single version can still name what was
+        picked in it long ago, or on another computer, so then it's the file that fits best."""
+        theirs, ours = ([name for name in names_in(look) if bool(OURS.search(name)) is here] for here in (False, True))
+        picture = re.search(r"^BackPicFilename=(.*)$", look["current"] or "", re.M)
+        if ours and len(ours) == len(look["settings"]) or picture and OURS.search(picture.group(1).strip()) and read_theme(look["current"]).get("BackMode") == 0:
+            return True  # with another BackMode the picture is only left over
+        fits, its = self._fits(look, self._there(folder)), self._fits(look, [self._file(folder, name) for name in theirs])
+        if ours and fits > its:
+            return True
+        return None if fits > its or ours and fits and fits == its else False
+
+    @staticmethod
+    def _file(folder: Path, name: str) -> Dict[str, Any]:
+        return read_theme((read(folder / name) or b"").decode("utf-8", "replace"))
+
+    def _its_file(self, folder: Path, look: dict) -> str:
+        """The file of theirs that FL wears, when its settings name it. They may have moved its sliders."""
+        names = [name for name in names_in(look) if not OURS.search(name)]
+        return next((name for fits in (2, 1) for name in names if self._fits(look, [self._file(folder, name)]) == fits), "")
+
+    @classmethod
+    def _fits(cls, look: dict, themes: List[Dict[str, Any]]) -> int:
+        """2 when that's how FL wears one of these themes, 1 when it's one apart from FL's sliders."""
+        worn = read_theme(look["current"] or "")
+        return max((2 if cls._like(worn, theme) else int(cls._like(worn, {key: value for key, value in theme.items() if key not in SLIDERS})) for theme in themes), default=0)
+
+    @staticmethod
+    def _there(folder: Path) -> List[Dict[str, Any]]:
+        """The themes in our folder, also those that this loader knows nothing about."""
+        return [read_theme(data.decode("utf-8", "replace")) for data in map(read, sorted((folder / FOLDER).glob("*.flstheme"))) if data]
+
+    def _theirs(self, folder: Path, look: dict, known: Optional[dict]) -> dict:
+        """That look without anything from here. In its place comes what's known from before that, or nothing, which is FL's own. When nobody can tell whether
+        it's from here, it's what's known as well, unless FL went back to that already, or this loader knows that none of ours came on. Or else it's theirs.
+        FL's own is in its list anyway, so when only the file beside our themes knows another one, that's worth more. A look with a name was looked at before."""
+        ours, chosen, first = "name" not in look and self._from_here(folder, look), self._memory["skin"]["name"], self._notes(folder)["before"] is None
+        fls_own, settings = look["current"] is None and not any(map(their_wallpaper, look["settings"].values())), {}
+        if ours is None:  # unless it's what "Back" brought: then it's like one of ours
+            ours = bool(known and (chosen or first) and ("back" not in known or not self._fits(known, self._there(folder))))
+        elif fls_own and "name" not in look and first and known and known["current"]:
+            ours = bool("back" not in known and chosen)
+        for path, values in look["settings"].items():
+            its = known["settings"].get(path) if known else None
+            if OURS.search(values.get("LastThemeFilename") or "") or ours and its and (self._half(values, its) or fls_own and not values.get("LastThemeFilename")):
+                values = its or {}  # FL's own settings with a look that isn't FL's own would be a mix that nobody had
+            elif OURS.search(values.get("BackPicFileName") or ""):
+                values = {**values, "BackPicFileName": None, "BackMode": None if values.get("BackMode") == "0" else values.get("BackMode")}
+            settings[path] = {name: values.get(name) for name in WALLPAPER}
+        if ours and known:
+            return {"current": known["current"], "notes": known["notes"], "settings": settings, "name": name_of(known)}
+        notes, colours = look["notes"], palette(look["notes"])  # those can be ours on their own, when somebody picked another theme since
+        its_own = None if ours else notes_text(read_theme(look["current"] or ""))  # an open FL only writes the list when it closes
+        if colours and colours != palette(its_own) and (sha256(repr(colours).encode()) in self._notes(folder).get("lists", [])
+                                                        or colours in (palette(notes_text(theme)) for theme in self._there(folder))):
+            notes = its_own or (known or {}).get("notes")
+        name = look["name"] if "name" in look else self._its_file(folder, look) or name_of({"settings": settings})
+        return {"current": None if ours else look["current"], "notes": notes, "settings": settings, "name": name}
+
+    @staticmethod
+    def _half(values: dict, its: dict) -> bool:
+        """Whether a version of FL got only the first of our settings, from an older loader that was ended right then, after the look: those wrote the theme's
+        name last. its: what it had before. Another wallpaper of theirs, or a mode that's none of ours, is somebody's own."""
+        if values.get("LastThemeFilename") != its.get("LastThemeFilename") or values == its:
+            return False
+        if their_wallpaper(values) and values.get("BackPicFileName") != its.get("BackPicFileName"):
+            return False  # one that was only left over is still the same
+        return bool(OURS.search(values.get("BackPicFileName") or "")) or values.get("BackMode") in ("0", "3") and values.get("BackMode") != its.get("BackMode")
 
     def _settings(self, name: str, theme: dict) -> Dict[str, str]:
         """FL's own settings for the wallpaper, the way it writes them when you pick the theme."""
@@ -410,9 +692,13 @@ class FlSkins:
         return read_theme((read(folder / CURRENT) or b"").decode("utf-8", "replace"))
 
     def _wears(self, folder: Path, name: str) -> bool:
-        """Whether FL wears this theme of ours. It fills in what the file doesn't have, and may round numbers."""
-        worn = self._worn(folder)
-        wanted = self._colours(read_theme(self._text(name, self._memory["themes"][name])))
+        """Whether FL wears this theme of ours."""
+        return self._like(self._worn(folder), read_theme(self._text(name, self._memory["themes"][name])))
+
+    @classmethod
+    def _like(cls, worn: Dict[str, Any], theme: Dict[str, Any]) -> bool:
+        """Whether that's how FL wears this theme. It fills in what the file doesn't have, and may round numbers."""
+        wanted = cls._colours(theme)
         return bool(wanted) and all(key in worn and (worn[key] == value if isinstance(value, str) else abs(worn[key] - value) < 1e-3)
                                     for key, value in wanted.items())
 
@@ -420,7 +706,7 @@ class FlSkins:
         skin, notes = self._memory["skin"], self._notes(folder)
         name = skin["name"]
         paths, current = self._paths(folder, name), folder / CURRENT
-        self._keep_before(folder)  # before FL changes it
+        self._keep_before(folder, goes_on=not self._failures)  # before FL changes it, which may have worked the last time
         self._tell("working")
         picture = read(paths["thumbnail"])
         try:
@@ -433,7 +719,7 @@ class FlSkins:
             before = self._stamp(current)
             self._fl.pick(window, MARK, lambda: self._stamp(current) != before and self._wears(folder, name))
             log.info("FL wears %s", name)
-            notes.update(worn=name, unpicked=None)
+            self._put_on(notes, alone=True)
             self._followed(folder)
         except self._fl.Busy:
             self._tell("waiting", "busy")
@@ -461,20 +747,24 @@ class FlSkins:
             return 0.0
 
     def _followed(self, folder: Path, by_hand: bool = False, closed: bool = False) -> None:
-        self._notes(folder).update(revision=self._memory["skin"]["revision"], by_hand=by_hand)
-        self._failures = 0
+        notes = self._notes(folder)
+        notes.update(revision=self._memory["skin"]["revision"], by_hand=by_hand, unpicked=notes["unpicked"] if by_hand else None)
+        self._failures, self._trouble = 0, ""
         self._save()
         self._tell(*(("failed", "pick") if by_hand else ("done", "closed" if closed else "")))
         self._wake.set()
 
     def _tell(self, step: str = "", why: str = "") -> None:
         skin = self._memory["skin"] or {"revision": None, "name": ""}
-        before = self._folder and (self._notes(self._folder)["before"] or {}).get("settings") or {}
-        last = next((value for value in before.values() if isinstance(value, dict) and value.get("LastThemeFilename")), {})
+        look = self._folder and self._notes(self._folder)["before"] or {}
+        before = [values for values in look.get("settings", {}).values() if isinstance(values, dict)]
+        last = name_of(look) if look else ""
+        if look and look["current"] is None:  # without that file it's FL's own look, whatever the settings say. Only a wallpaper is more than that
+            last = "" if any(values.get("BackPicFileName") for values in before) else "FL’s own"
         report = {
             "fls": self._fl.installed() if self._folder else [], "themes": [],
             "revision": skin["revision"], "wearing": skin["name"] or "", "step": step, "why": why,
-            "before": re.sub(r"(?i)\.flstheme$", "", re.split(r"[\\/]", last.get("LastThemeFilename") or "")[-1]),
+            "before": re.sub(r"(?i)\.flstheme$", "", re.split(r"[\\/]", last)[-1]),
         }
         if report != self.report:
             self.report = report
@@ -482,18 +772,22 @@ class FlSkins:
 
     # Memory
 
-    def _remember(self) -> None:
+    def _remember(self) -> bool:
+        """Not (False) while another program has the file, like a backup or a virus scanner. That's no reason to forget all of it."""
+        self._saved = ""
         try:
             text = self._path.read_text(encoding="utf-8")
             found = json.loads(text)
             if set(found) == set(self._memory) and all(isinstance(found[each], dict) for each in ("themes", "folders")):
                 self._memory, self._saved = found, text
-                return
         except FileNotFoundError:
             pass
         except (OSError, ValueError, TypeError) as error:
+            if isinstance(error, PermissionError) and self._held:
+                self._held -= 1
+                return False
             log.warning("Forgot the FL themes, because %s can't be read (%s)", self._path, error)
-        self._saved = ""
+        return True
 
     def _save(self) -> None:
         text = json.dumps(self._memory)
@@ -502,5 +796,6 @@ class FlSkins:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         temporary = self._path.with_suffix(".tmp")
         temporary.write_text(text, encoding="utf-8")
+        put_on_disk(temporary)
         temporary.replace(self._path)
         self._saved = text

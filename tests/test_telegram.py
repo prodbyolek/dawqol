@@ -1557,6 +1557,26 @@ class LedgerTest(Harness):
         self.assertEqual(self.noted(), {})  # none of it can be taken back from here now
         self.assertFalse(self.telegram.report["linked"])
 
+    def test_its_notes_are_on_the_disk_before_they_take_the_older_ones_place(self):
+        """Else a power cut right after that can leave one full of zeros, and without the tries a message could go out twice."""
+        telegram, coming, on_disk = self.telegram, int(self.telegram._now()) + 3600, {}
+
+        def keep(number):
+            telegram._tries, telegram._unreported = [{"at": number}], [{"account": number}]
+            telegram._ledger = {"1": {f"{number}:9:555": {"peer": "555", "ids": [number], "at": coming}}}
+            telegram._keep_tries()
+            telegram._keep_waiting()
+            telegram._keep_ledger()
+            telegram._end({"drop": [number]})
+
+        def look(path):
+            on_disk[path.stem] = path.read_text(encoding="utf-8") != path.with_suffix(".json").read_text(encoding="utf-8")  # the older one is still in its place
+
+        keep(1)
+        with patch.object(tg, "put_on_disk", look, create=True):
+            keep(2)
+        self.assertEqual(on_disk, dict.fromkeys(("telegram-tries", "telegram-results", "telegram-ledger", "telegram-ending"), True))
+
 
 class OpenTest(Harness):
     def setUp(self):
@@ -2588,6 +2608,9 @@ class AppTest(unittest.TestCase):
 
             def waitForBytesWritten(self, ms):
                 return True
+
+            def bytesAvailable(self):
+                return 0
 
             def waitForReadyRead(self, ms):
                 clock[0] += ms / 1000

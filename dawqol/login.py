@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import http.client
 import json
 import logging
 import platform
@@ -18,24 +19,29 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Callable, Optional
+
+import certifi
 
 from . import __version__
 from .config import SITE
 
 log = logging.getLogger(__name__)
 GIVE_UP_SECONDS = 600
+STAY_SECONDS = 10  # after the answer: a double click on Connect brings the browser here twice
 USER_AGENT = f"dawqol/{__version__}"
+
+# Read once: the packed loader has this file in %TEMP%, and other programs empty that while it runs
+AUTHORITIES = Path(certifi.where()).read_text("ascii", "ignore")
 
 
 def tls() -> Optional[ssl.SSLContext]:
     """Trust what the computer trusts, plus the usual authorities that a fresh Windows can miss."""
     if not SITE.startswith("https://"):
         return None
-    import certifi
-
     context = ssl.create_default_context()
-    context.load_verify_locations(certifi.where())
+    context.load_verify_locations(cadata=AUTHORITIES)
     return context
 
 
@@ -56,7 +62,9 @@ class Login:
         self._verifier = secrets.token_urlsafe(48)
         self._state = secrets.token_urlsafe(24)
         self._answer: Optional[dict] = None
+        self._first = threading.Lock()
         self._finished = threading.Event()
+        self._cancelled = threading.Event()
         self._server = _Server(("127.0.0.1", 0), self._handler())
         challenge = base64.urlsafe_b64encode(hashlib.sha256(self._verifier.encode()).digest()).rstrip(b"=").decode()
         self.url = f"{SITE}/connect?" + urllib.parse.urlencode({
@@ -69,18 +77,25 @@ class Login:
         threading.Thread(target=self._run, name="login", daemon=True).start()
 
     def cancel(self) -> None:
+        self._cancelled.set()
         self._finished.set()
 
     def _run(self) -> None:
         answered = self._finished.wait(GIVE_UP_SECONDS)
+        answer = self._answer
+        if answer:
+            threading.Thread(target=self._finish, args=(answer,), name="login-finish", daemon=True).start()
+            self._cancelled.wait(STAY_SECONDS)
         self._server.shutdown()
         self._server.server_close()
-        if not answered:
-            self._done(None, "That took too long. Try again.")
-        elif not self._answer or "code" not in self._answer:
-            self._done(None, "")  # cancelled, nothing to explain
+        if not answer:
+            self._done(None, "" if answered else "That took too long. Try again.")
+
+    def _finish(self, answer: dict) -> None:
+        if "code" in answer:
+            self._done(*self._exchange(answer["code"]))
         else:
-            self._done(*self._exchange(self._answer["code"]))
+            self._done(None, "")  # cancelled, nothing to explain
 
     def _exchange(self, code: str):
         form = urllib.parse.urlencode({"code": code, "verifier": self._verifier}).encode()
@@ -91,7 +106,7 @@ class Login:
         except urllib.error.HTTPError as error:
             log.warning("dawqol.com refused the login (%s)", error.code)
             return None, "That login expired. Try again."
-        except (OSError, ValueError, KeyError) as error:
+        except (OSError, http.client.HTTPException, ValueError, KeyError) as error:
             log.warning("Could not finish the login (%s)", error)
             return None, "dawqol.com isn't answering. Check your internet and try again."
 
@@ -103,16 +118,17 @@ class Login:
                 url = urllib.parse.urlsplit(self.path)
                 answer = dict(urllib.parse.parse_qsl(url.query))
                 given = answer.get("state", "").encode()
-                if url.path != "/" or login._answer or not secrets.compare_digest(given, login._state.encode()):
+                if url.path != "/" or not secrets.compare_digest(given, login._state.encode()):
                     self.send_error(404)
                     return
-                login._answer = answer
+                with login._first:
+                    login._answer = login._answer or answer
+                login._finished.set()
                 self.send_response(302)
                 self.send_header("Location", f"{SITE}/app")
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("Content-Length", "0")
                 self.end_headers()
-                login._finished.set()
 
             def log_message(self, *args):
                 pass  # would write the code into the log

@@ -4,7 +4,7 @@ The loader is the small program behind [dawqol.com](https://dawqol.com)’s Disc
 Auto-send on Telegram, for FL Studio and Ableton Live on Windows. Everything is set on dawqol.com: the program itself only
 has a login window and an icon in the tray.
 
-This is the version everybody gets, **0.9.1**. Newer versions arrive here on the day everybody gets them. The website
+This is the version everybody gets, **0.9.2**. Newer versions arrive here on the day everybody gets them. The website
 and its server aren’t part of this repository.
 
 ## Check a download
@@ -13,7 +13,7 @@ and its server aren’t part of this repository.
    `Get-FileHash .\dawqol.exe`. The installed loader is an exact copy of it, until it updates itself:
    `Get-FileHash $env:LOCALAPPDATA\Programs\dawqol\dawqol.exe`
 2. Check that it’s made of the code here. From this folder, with the Python and the PyInstaller that RELEASES.md names
-   for its version (for 0.9.1: Python 3.9 and `pip install pyinstaller==6.22.3`):
+   for its version (for 0.9.2: Python 3.9 and `pip install pyinstaller==6.22.3`):
 
        python -I tools/verify.py <path to dawqol.exe>
 
@@ -22,7 +22,7 @@ and its server aren’t part of this repository.
    with one line: the same, or not. It only reads the program, it never starts it.
 
 verify.py also says which version the program is. When it’s another one than this folder’s, check out that version’s
-code first: each release has a tag, like `git checkout v0.9.1`.
+code first: each release has a tag, like `git checkout v0.9.2`.
 
 A program you build yourself is never byte-identical to ours, because build times and folders end up in it. Its code is
 the same, and that’s what verify.py compares. It doesn’t check the rest of what the program carries: PyInstaller’s

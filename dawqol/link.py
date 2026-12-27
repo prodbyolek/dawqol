@@ -9,8 +9,11 @@ import asyncio
 import json
 import logging
 import random
+import sys
 import threading
 import time
+import urllib.parse
+import urllib.request
 from dataclasses import asdict, dataclass
 from typing import Callable, List, Optional
 
@@ -29,6 +32,20 @@ LOGGED_OUT, NOT_APPROVED = 4401, 4403  # close codes from api/live.py
 RETRY_SECONDS = (1, 2, 4, 8, 15, 30, 60)
 WAITLIST_SECONDS = 60
 CALM_SECONDS = 0.3  # at most this often, and then only the newest state
+
+
+def proxy_for(url: str) -> dict:
+    """On a Mac, and on Windows with a SOCKS proxy in its settings, the proxy that the login uses as well. websockets would take the SOCKS one
+    first, and it can't use that without python-socks, which isn't in the app: the loader would stay offline. Without one, Windows has
+    websockets' own choice, and nothing is passed there: proxy= only exists since websockets 15."""
+    proxies = urllib.request.getproxies()
+    https = proxies.get("https")
+    socks = bool(https) and https.lower().startswith("socks")  # "socks5://…" as it was typed in, "socks4://…" when Windows has only a SOCKS one
+    if sys.platform != "darwin" and not socks and not proxies.get("socks"):
+        return {}
+    if urllib.request.proxy_bypass(urllib.parse.urlsplit(url).hostname or ""):
+        return {"proxy": None}
+    return {"proxy": "http://" + https.split("://", 1)[-1] if socks else https}  # the login asks a SOCKS one as if it were a web proxy, too, and many are both
 
 
 @dataclass(frozen=True)
@@ -145,6 +162,7 @@ class Link:
                 ssl=tls() if self._url.startswith("wss:") else None,
                 open_timeout=15,
                 close_timeout=2,
+                **proxy_for(self._url),
             ) as socket:
                 tasks = [asyncio.ensure_future(job) for job in (self._receive(socket), self._send(socket), self._stop.wait())]
                 try:

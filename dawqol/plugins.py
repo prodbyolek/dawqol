@@ -11,7 +11,7 @@ import logging
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Pattern
 
 log = logging.getLogger(__name__)
 # What may stand next to a one-word name: "Serum FX", "Kontakt 8 Player", "Diva x64"
@@ -19,7 +19,10 @@ EXTRAS = frozenset(
     "by vst au aax clap ara x plugin player instrument effect fx demo trial free lite le se cm pro plus elements essential standard "
     "advanced studio editor live mono stereo quad ii iii iv mk mkii v".split()
 )
-_TOKEN = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+|#")
+_LATIN = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+|#")
+# The same with the capitals and small letters of all alphabets that have them. Other letters, like Japanese ones, are a word together
+_BIG, _SMALL = (ascii + "".join(filter(kind, map(chr, range(0x80, 0x2000)))) for ascii, kind in (("A-Z", str.isupper), ("a-z", str.islower)))
+_TOKEN = re.compile(rf"[{_BIG}]+(?=[{_BIG}][{_SMALL}])|[{_BIG}]?[{_SMALL}]+|[{_BIG}]+|\d+|#|[^\W\d_{_BIG}{_SMALL}]+")
 
 
 @dataclass(frozen=True)
@@ -36,17 +39,18 @@ def built_in_list() -> dict:
     return {**plugins, "logos": logos}
 
 
-def tokenize(text: str) -> List[str]:
+def tokenize(text: str, words: Pattern = _TOKEN) -> List[str]:
     """"ValhallaDelay" -> ["valhalla", "delay"]; "Serum2" -> ["serum", "2"]"""
-    return [t.lower() for t in _TOKEN.findall(text)]
+    return [t.lower() for t in words.findall(text)]
 
 
 def compact(text: str) -> str:
     return "".join(tokenize(text))
 
 
-def clean_title(title: str) -> str:
-    title = title.split("/", 1)[0]  # Live appends "/Track name"
+def clean_title(title: str, start: int = 0) -> str:
+    """start is where a name with a "/" of its own ends."""
+    title = title[:start] + title[start:].split("/", 1)[0]  # Live appends "/Track name"
     title = re.sub(r"\s*[\(\[][^\)\]]*[\)\]]", "", title)  # "(Insert 1)", "(x64)"
     title = re.sub(r"\s*#\d+$", "", title.strip())  # FL numbers duplicates
     title = re.sub(r"[_ ]x64$", "", title, flags=re.I)
@@ -70,11 +74,13 @@ class PluginDatabase:
             entry["phrase"].index("{plugin}")  # a list without it is broken
             for word in entry["keywords"]:
                 self._keywords[word] = category
+        names: List[str] = []
         for maker, groups in data["makers"].items():
             for category, plugins in groups.items():
                 self.phrases[category]  # so is one with an unknown category
                 for spec in plugins:
                     display, *aliases = spec.split("|")
+                    names += display, *aliases
                     for name in (display, *aliases):
                         self._names[compact(name)] = Plugin(display, category, True, maker)
         for name, category in (custom or {}).items():
@@ -83,18 +89,34 @@ class PluginDatabase:
                 continue
             listed = self._names.get(compact(name))
             self._names[compact(name)] = Plugin(name, category, True, listed.maker if listed else "")
+        # "KORG Mono/Poly" at the start of a title, or behind its maker
+        slashed = sorted((re.escape(name).replace(r"\#", r"\d+") for name in (*names, *(custom or {})) if "/" in name), key=len, reverse=True)
+        self._slashed = re.compile(rf"[^/]*(?<![^\W_])(?:{'|'.join(slashed)})(?![^\W_])", re.I)
 
     def identify(self, title: str) -> Optional[Plugin]:
-        cleaned = clean_title(title)
+        slashed = self._slashed.match(title)
+        cleaned = clean_title(title, slashed.end() if slashed else 0)
         tokens = tokenize(cleaned)
         if not tokens:
             return None
+        # First the names with other letters than A to Z. For all others those letters aren't there: "Serum 合成器 2" is Serum 2
+        latin = tokenize(cleaned, _LATIN)
+        plugin = self._search(tokens, other_letters=True) or self._search(latin)
+        if plugin:
+            return plugin
+        for token in latin:
+            if token in self._keywords:
+                return Plugin(cleaned, self._keywords[token], False)
+        return Plugin(cleaned, "other", False)
 
+    def _search(self, tokens: List[str], other_letters: bool = False) -> Optional[Plugin]:
         # Longest run of whole words that is a known name, so "OTT" never
         # matches "Bottom" and "Ozone 11 Equalizer" beats "Ozone".
         for length in range(len(tokens), 0, -1):
             for start in range(len(tokens) - length + 1):
                 end = start + length
+                if other_letters and all(map(str.isascii, tokens[start:end])):
+                    continue
                 plugin = self._find(tokens[start:end])
                 if not plugin or not self._fits(plugin, tokens[:start], tokens[start:end], tokens[end:]):
                     continue
@@ -102,11 +124,7 @@ class PluginDatabase:
                 if version.isdigit() and len(version) <= 2 and version not in ("32", "64") and not plugin.name[-1].isdigit():
                     return Plugin(f"{plugin.name} {version}", plugin.category, True, plugin.maker)  # "Pro-Q" + "4"
                 return plugin
-
-        for token in tokens:
-            if token in self._keywords:
-                return Plugin(cleaned, self._keywords[token], False)
-        return Plugin(cleaned, "other", False)
+        return None
 
     def _find(self, words: List[str]) -> Optional[Plugin]:
         plugin = self._names.get("".join(words))

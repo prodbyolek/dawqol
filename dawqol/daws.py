@@ -8,6 +8,11 @@ from typing import Dict, List, Optional, Pattern, Tuple
 
 from .backends import Window
 
+# Live names the project's folder behind the song: "Song [Song Project]", or "Song  [Song Project]" with two spaces. A song's name can have brackets itself
+# or half of a pair, so the same name twice is tried first. The name is then \1, which is empty otherwise
+_IN_BRACKETS = r"\[(?:[^\[\]]|\[[^\[\]]*\])*"
+LIVES_FOLDER = re.compile(rf"^(.+?)\s+\[\1 Project\]\*?$|\s+(?:{_IN_BRACKETS} Project\]|(?<=\s\s){_IN_BRACKETS}\])\*?$")
+
 
 @dataclass(frozen=True)
 class DawSpec:
@@ -28,7 +33,7 @@ DAWS = [
         name="Ableton Live",
         exe=re.compile(r"Ableton Live (\d+)[^\\/]*\.(?:exe$|app/)", re.I),
         main_class="Ableton Live Window Class",
-        title_suffix=re.compile(r"\s+[-–]\s+Ableton Live\b.*$", re.I),
+        title_suffix=re.compile(r"\s+[-–]\s+Ableton Live\b(?!.*\s[-–]\s+Ableton Live\b).*$", re.I),  # only the last one, a song's name can have it too
         plugin_classes=frozenset({"AbletonVstPlugClass", "Vst3PlugWindow"}),
         plugin_title=re.compile(r"^[^/]+/[^/]+$"),  # "Serum 2/1-Bass"
     ),
@@ -37,7 +42,7 @@ DAWS = [
         name="FL Studio",
         exe=re.compile(r"FL Studio ?(\d+)?(?:\.app/|[\\/]FL[^\\/]*\.exe$)", re.I),
         main_class="TFruityLoopsMainForm",
-        title_suffix=re.compile(r"(?:^|\s+[-–]\s+)FL Studio\b.*$", re.I),
+        title_suffix=re.compile(r"(?:^|\s+[-–]\s+)FL Studio\b(?!.*\s[-–]\s+FL Studio\b).*$", re.I),
         plugin_classes=frozenset({"TWrapperPluginForm"}),  # see backends/windows.py
         sound_class="TPluginForm",
         native={
@@ -82,20 +87,18 @@ class RunningDaw:
 
 def parse_project(title: str, spec: DawSpec) -> str:
     name = spec.title_suffix.sub("", title)
-    name = re.sub(r"\s*\[[^\]]*\]", "", name)  # Live: "Song [Song Project]"
+    if spec.key == "live":
+        name = LIVES_FOLDER.sub(r"\1", name)
     name = name.strip().strip("*").strip()
     name = re.sub(r"\.(als|flp)$", "", name, flags=re.I)
     return "" if name.lower() == "untitled" else name
 
 
 def _main_window(spec: DawSpec, windows: List[Window]) -> Optional[Window]:
-    for window in windows:
-        if window.window_class == spec.main_class or (
-            not window.window_class and spec.title_suffix.search(window.title)
-        ):
-            return window
+    """Live's settings and dialogs are the same kind of window, but only the main one says "Song - Ableton Live 12 Suite"."""
+    titled = [w for w in windows if w.window_class in (spec.main_class, "") and spec.title_suffix.search(w.title)]
     # macOS titles don't always carry the app name: use the biggest window.
-    candidates = [w for w in windows if not w.window_class]
+    candidates = titled or [w for w in windows if w.window_class == spec.main_class] or [w for w in windows if not w.window_class]
     return max(candidates, key=lambda w: w.area, default=None)
 
 
@@ -112,13 +115,15 @@ def find_daws(windows: List[Window]) -> List[RunningDaw]:
         spec, version = known
         main = _main_window(spec, own)
         if main:  # otherwise it is still on its splash screen
+            # A dialog that's there before the main window isn't called like a song. On a Mac that's all that Live's main window says
+            only_dialogs = spec.key == "live" and main.exe.lower().endswith(".exe") and not spec.title_suffix.search(main.title)
             found.append(
                 RunningDaw(
                     spec=spec,
                     pid=pid,
                     exe=own[0].exe,
                     version=version,
-                    project=parse_project(main.title, spec),
+                    project="" if only_dialogs else parse_project(main.title, spec),
                     windows=[w for w in own if w is not main],
                 )
             )

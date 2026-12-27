@@ -11,6 +11,7 @@ from .config import REGISTRY
 
 BACKGROUND_FLAG = "--background"
 _RUN_KEY = rf"{REGISTRY}\Run"
+_NOTE_KEY = rf"{REGISTRY}\Explorer\StartupApproved\Run"  # where Task Manager and Windows' Settings note what somebody switched off there
 _AGENT = Path.home() / "Library" / "LaunchAgents" / "com.dawqol.loader.plist"
 
 
@@ -21,14 +22,20 @@ def available() -> bool:
 def is_enabled() -> bool:
     if sys.platform == "darwin":
         return _AGENT.exists()
+    note = _listed(_NOTE_KEY)
+    off = isinstance(note, bytes) and note[:1] and note[0] & 1  # an odd first byte: the entry is still there, but Windows leaves it out
+    return _listed(_RUN_KEY) is not None and not off
+
+
+def _listed(where: str):
+    """What Windows has about dawqol in one of its lists."""
     import winreg
 
     try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _RUN_KEY) as key:
-            winreg.QueryValueEx(key, APP_NAME)
-            return True
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, where) as key:
+            return winreg.QueryValueEx(key, APP_NAME)[0]
     except FileNotFoundError:
-        return False
+        return None
 
 
 def set_enabled(enabled: bool) -> None:
@@ -56,6 +63,11 @@ def set_enabled(enabled: bool) -> None:
                 winreg.DeleteValue(key, APP_NAME)
             except FileNotFoundError:
                 pass
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _NOTE_KEY, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.DeleteValue(key, APP_NAME)
+    except FileNotFoundError:
+        pass
 
 
 def refresh() -> None:

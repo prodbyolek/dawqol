@@ -5,11 +5,12 @@ is the one here.
 
 | Version | Released | Size | SHA-256 | Built with |
 | --- | --- | --- | --- | --- |
+| 0.9.2 | 2026-12-27 15:11 UTC | 30,336,982 bytes | `7a34494bdf758497b90de94425cba0e0ba4758424a532603a149e2581fc36fb6` | Python 3.9.13, PyInstaller 6.22.3 |
 | 0.9.1 | 2026-12-20 15:45 UTC | 30,319,840 bytes | `7659a8d20c9c16fd756e924670d34c09373baa66c812abd2190ecd1624289dcc` | Python 3.9.13, PyInstaller 6.22.3 |
 
 Your download’s SHA-256, in PowerShell: `Get-FileHash .\dawqol.exe`. Then check that it’s made of the code here with
 `tools/verify.py` and the Python and PyInstaller named above (see [README.md](README.md)). Each version’s code has a
-tag, like `v0.9.1`.
+tag, like `v0.9.2`.
 
 ## Every update is signed
 
@@ -20,12 +21,12 @@ download away. The key that signs updates isn’t on dawqol.com’s server, so e
 couldn’t make your installed loader install another program. A first download comes from that server, though: that’s
 what the SHA-256 above is for, kept here on GitHub, apart from the server.
 
-The signature of 0.9.1, over the text `dawqol loader 0.9.1 7659a8d20c9c16fd756e924670d34c09373baa66c812abd2190ecd1624289dcc`:
+The signature of 0.9.2, over the text `dawqol loader 0.9.2 7a34494bdf758497b90de94425cba0e0ba4758424a532603a149e2581fc36fb6`:
 
-    03da190a979396a2653e02ac11f8bbd9bcbdb09bf4fc37a7f1b91089450855a164293ca1ad99b7e5203da507683caa14e81202348b472f5b70d97aaa44471c07
+    5b548a45dcd997a750168113737eb2950bfd2b942c50d4ab94aebf6733db0591f7d2870f4b6e03fcae5ef6e0b07644bd1c994b2342e816e0d42f284617c97800
 
 Check it with the loader’s own code, from this folder (any Python 3.9 or newer, nothing to install):
 
-    python -c "from dawqol.update import is_genuine; print(is_genuine({'version': '0.9.1', 'sha256': '7659a8d20c9c16fd756e924670d34c09373baa66c812abd2190ecd1624289dcc', 'signature': '03da190a979396a2653e02ac11f8bbd9bcbdb09bf4fc37a7f1b91089450855a164293ca1ad99b7e5203da507683caa14e81202348b472f5b70d97aaa44471c07'}))"
+    python -c "from dawqol.update import is_genuine; print(is_genuine({'version': '0.9.2', 'sha256': '7a34494bdf758497b90de94425cba0e0ba4758424a532603a149e2581fc36fb6', 'signature': '5b548a45dcd997a750168113737eb2950bfd2b942c50d4ab94aebf6733db0591f7d2870f4b6e03fcae5ef6e0b07644bd1c994b2342e816e0d42f284617c97800'}))"
 
 It prints `True`.
