@@ -5,7 +5,7 @@ is the one here.
 
 | Version | Released | Size | SHA-256 | Built with |
 | --- | --- | --- | --- | --- |
-| 0.15.0 | 2026-12-29 | 31,267,476 bytes | `6465cf2fde0dbf9778450b886fd3136074a5dc5b527045d7595f8b2a339494d9` | Python 3.9.13, PyInstaller 6.22.3 |
+| 0.15.0 | 2026-12-29 11:12 UTC | 31,267,476 bytes | `6465cf2fde0dbf9778450b886fd3136074a5dc5b527045d7595f8b2a339494d9` | Python 3.9.13, PyInstaller 6.22.3 |
 | 0.9.2 | 2026-12-27 15:11 UTC | 30,336,982 bytes | `7a34494bdf758497b90de94425cba0e0ba4758424a532603a149e2581fc36fb6` | Python 3.9.13, PyInstaller 6.22.3 |
 | 0.9.1 | 2026-12-20 15:45 UTC | 30,319,840 bytes | `7659a8d20c9c16fd756e924670d34c09373baa66c812abd2190ecd1624289dcc` | Python 3.9.13, PyInstaller 6.22.3 |
 
@@ -33,12 +33,12 @@ download away. The key that signs updates isn’t on dawqol.com’s server, so e
 couldn’t make your installed loader install another program. A first download comes from that server, though: that’s
 what the SHA-256 above is for, kept here on GitHub, apart from the server.
 
-The signature of 0.9.2, over the text `dawqol loader 0.9.2 7a34494bdf758497b90de94425cba0e0ba4758424a532603a149e2581fc36fb6`:
+The signature of 0.15.0, over the text `dawqol loader 0.15.0 6465cf2fde0dbf9778450b886fd3136074a5dc5b527045d7595f8b2a339494d9`:
 
-    5b548a45dcd997a750168113737eb2950bfd2b942c50d4ab94aebf6733db0591f7d2870f4b6e03fcae5ef6e0b07644bd1c994b2342e816e0d42f284617c97800
+    552e2d7ae3e031e73c62d315d2397e37435e10cc9931c47e471533e6a1785e54552b3333b456cec02abb666f2e9252d412023cc1a5152690109a28f58c8edd01
 
 Check it with the loader’s own code, from this folder (any Python 3.9 or newer, nothing to install):
 
-    python -c "from dawqol.update import is_genuine; print(is_genuine({'version': '0.9.2', 'sha256': '7a34494bdf758497b90de94425cba0e0ba4758424a532603a149e2581fc36fb6', 'signature': '5b548a45dcd997a750168113737eb2950bfd2b942c50d4ab94aebf6733db0591f7d2870f4b6e03fcae5ef6e0b07644bd1c994b2342e816e0d42f284617c97800'}))"
+    python -c "from dawqol.update import is_genuine; print(is_genuine({'version': '0.15.0', 'sha256': '6465cf2fde0dbf9778450b886fd3136074a5dc5b527045d7595f8b2a339494d9', 'signature': '552e2d7ae3e031e73c62d315d2397e37435e10cc9931c47e471533e6a1785e54552b3333b456cec02abb666f2e9252d412023cc1a5152690109a28f58c8edd01'}))"
 
 It prints `True`.
