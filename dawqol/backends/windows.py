@@ -124,7 +124,7 @@ def list_windows() -> List[Window]:
             continue
         window_class = _fl_class(hwnd)
         focused = hwnd == foreground
-        result.append(Window(pid.value, title, exe, window_class, focused, _area(hwnd)))
+        result.append(Window(pid.value, title, exe, window_class, focused, _area(hwnd), handle=hwnd))
 
         if window_class == FL_MAIN_CLASS:
             result.extend(_fl_children(hwnd, pid.value, exe, focused))

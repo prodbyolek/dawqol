@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import os
+import socket
 import struct
 import sys
 from typing import List, Optional, Sequence
@@ -14,6 +15,7 @@ from pypresence.utils import get_ipc_path
 from PySide6.QtCore import QTextBoundaryFinder
 
 from .config import DISCORD_CLIENT_ID, LOGOS
+from .system import MAC
 from .tracker import Status
 
 log = logging.getLogger(__name__)
@@ -56,6 +58,8 @@ def find_pipe(pipe: Optional[str] = None, theirs: Sequence[str] = ()) -> Optiona
     busy for about 0.1 ms after each connection, so the second test fails (Errno 22). On 2026-12-17 that went on for
     minutes: after its update to 0.8.1 the loader was 5 minutes without Discord. Connecting itself waits while the
     pipe is busy. theirs are pipes on Windows that turned out to be somebody else's."""
+    if MAC:
+        return _find_socket(pipe)
     if sys.platform != "win32":
         return get_ipc_path(pipe)
     start = "discord-ipc-" if pipe is None else f"discord-ipc-{pipe}"
@@ -64,6 +68,27 @@ def find_pipe(pipe: Optional[str] = None, theirs: Sequence[str] = ()) -> Optiona
     except OSError:
         return None
     return next((path for path in (os.path.join(PIPES, name) for name in names) if path not in theirs), None)
+
+
+def _find_socket(pipe: Optional[str]) -> Optional[str]:
+    """Discord's place on a Mac. pypresence stops at the first name it sees, even if that's only a file that a Discord left behind
+    which was ended by force, and it doesn't find the folder when a program was started at login."""
+    folders = [os.environ.get("TMPDIR")]
+    try:
+        folders.append(os.confstr(65537))  # _CS_DARWIN_USER_TEMP_DIR, the same folder for whoever asks
+    except (OSError, ValueError):
+        pass
+    for folder in filter(None, dict.fromkeys(folders + ["/tmp"])):
+        for number in range(10) if pipe is None else [pipe]:  # a second Discord takes the next number
+            path = os.path.join(folder, f"discord-ipc-{number}")
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as test:
+                test.settimeout(1)
+                try:
+                    test.connect(path)
+                except OSError:
+                    continue
+            return path
+    return None
 
 
 class TimedPresence(Presence):

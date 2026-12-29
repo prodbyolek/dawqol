@@ -3,9 +3,16 @@
     python -I tools/verify.py <path to dawqol.exe>
 
 Run it from the repository's folder, with the Python and the PyInstaller that built the program (RELEASES.md says which
-for each release). It compares the compiled code inside the program with this folder, function by function:
+for each release). It compares what's inside the program with this folder:
 
-- every module of dawqol/, and the files that dawqol/ carries (lists and pictures) byte for byte;
+- every module of dawqol/, function by function, as compiled code;
+- every other file that the program carries under dawqol/, byte for byte: dawqol/'s own lists, pictures and fonts, and
+  those that tools/dawqol.spec takes from elsewhere here: api/meters.json, site/monitor/notices.txt and the two files of
+  Audio Monitor's plugin, as native/plugin/kept keeps them;
+- the two parts compiled from C, by their SHA-256: Audio Monitor's library dawqol/dqm.dll against RELEASES.md, as
+  tools/native/make.py builds it from native/dqm for every program, so no copy of it is kept here; and the plugin against
+  RELEASES.md and against dawqol/monitor_bundle.py, the list that the loader itself checks before it puts the plugin in
+  place. That list also notes a fingerprint of the plugin's sources, which has to be the one of native/plugin here;
 - all the Python code that runs when the program starts, before dawqol's: tools/launcher.py, which starts dawqol, and
   PyInstaller's own start-up code, which it compares with the PyInstaller installed here.
 
@@ -13,8 +20,9 @@ A program you build yourself is never byte-identical to the one from dawqol.com,
 in it. Its code is the same, and that's what this compares. It doesn't check the rest of what the program carries:
 PyInstaller's bootloader, Python itself and the libraries listed in pyproject.toml.
 
-Exit 0 only when all of that code is exactly the same as here and every file the same, else 1.
+Exit 0 only when all of that code is exactly the same as here, every file the same and every SHA-256 the one given, else 1.
 """
+import ast
 import dis
 import hashlib
 import marshal
@@ -33,6 +41,13 @@ except ImportError:
 FOLDER = Path(__file__).resolve().parent.parent  # the repository: tools/verify.py sits in it
 # The end of every program PyInstaller makes: its archive's "cookie", which also notes the Python it was built with.
 COOKIE_MAGIC, COOKIE_FORMAT = b"MEI\014\013\012\013\016", "!8sIIII64s"
+# The files that the program carries under dawqol/ but that lie elsewhere here: tools/dawqol.spec takes them from there.
+KEPT = "native/plugin/kept/dawqol Monitor.vst3/Contents"
+ELSEWHERE = {"dawqol/meters.json": "api/meters.json", "dawqol/notices.txt": "site/monitor/notices.txt",
+             "dawqol/plugin/moduleinfo.json": f"{KEPT}/Resources/moduleinfo.json", "dawqol/plugin/dawqol Monitor.vst3": f"{KEPT}/x86_64-win/dawqol Monitor.vst3"}
+# What's compiled from C. RELEASES.md gives the SHA-256 of each for each version. dqm.dll is built anew for every program: no copy of it is kept here
+COMPILED, NOT_KEPT = ("dawqol/dqm.dll", "dawqol/plugin/dawqol Monitor.vst3"), ("dawqol/dqm.dll",)
+BUNDLE_LIST = "dawqol/monitor_bundle.py"  # the plugin's files with their SHA-256, and the fingerprint of its sources
 
 # From here to sources(): the comparison of try/same.py, which was proven on real releases. Pythons newer than 3.9 add
 # co_qualname and co_exceptiontable and keep line numbers in co_linetable; getattr gives None where a Python has none.
@@ -110,10 +125,85 @@ def compare(folder, theirs, data):
         print(f"  {n}: changed {[f for f in a if f in b and own(a[f]) != own(b[f])]} | only in the program {sorted(set(a) - set(b))} | only in the folder {sorted(set(b) - set(a))}")
     files = {}
     for name, content in sorted(data.items()):
-        path = folder / name
+        if name in NOT_KEPT:  # compare_compiled() checks it
+            continue
+        source = ELSEWHERE.get(name, name)
+        path = folder / source
         files[name] = 'the same' if path.is_file() and path.read_bytes() == content else 'DIFFERENT' if path.is_file() else 'missing in the folder'
-        print(f"  {name}: {files[name]}")
+        print(f"  {name}: {files[name]}{'' if source == name else f' ({source})'}")
+    unused = sorted(path.relative_to(folder).as_posix() for path in (folder / "dawqol").rglob("*")
+                    if path.is_file() and path.suffix != ".py" and "__pycache__" not in path.parts and path.relative_to(folder).as_posix() not in data)
+    if unused:
+        print("  in dawqol/ but not in this program:", unused)
     return exact, files
+
+
+# What's compiled from C, by its SHA-256.
+
+def given(folder, version):
+    """RELEASES.md's SHA-256 of each part compiled from C, for this version."""
+    try:
+        text = (folder / "RELEASES.md").read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    return {name: sha for row, name, sha in re.findall(r"^\| ([0-9.]+) \| `(dawqol/[^`|]+)` \| `([0-9a-f]{64})` \|", text, re.M) if row == version}
+
+
+def bundle_list(folder):
+    """The values that dawqol/monitor_bundle.py sets, read without running it."""
+    found = {}
+    try:
+        tree = ast.parse((folder / BUNDLE_LIST).read_bytes())
+    except (OSError, SyntaxError, ValueError):
+        return found
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            try:
+                found[node.targets[0].id] = ast.literal_eval(node.value)
+            except ValueError:
+                pass
+    return found
+
+
+def plugin_sources(folder):
+    """The fingerprint of what the plugin is made of here, as tools/native/plugin.py's fingerprint() makes it: its C files and the two
+    scripts that build it."""
+    paths = [path for path in sorted((folder / "native" / "plugin").rglob("*")) if path.suffix in (".c", ".h")] + [folder / "tools" / "native" / name for name in ("layout.py", "plugin.py")]
+    parts = [part for path in paths for part in (path.relative_to(folder).as_posix().encode(), hashlib.sha256(path.read_bytes()).digest())]
+    return hashlib.sha256(b"\0".join(parts)).hexdigest()
+
+
+def compare_compiled(folder, data, version):
+    """Each part compiled from C against RELEASES.md's SHA-256 for this version, the plugin's files also against dawqol/monitor_bundle.py,
+    and the plugin's sources here against the fingerprint that it notes. Returns what isn't as given."""
+    sums, listed, wrong = given(folder, version), bundle_list(folder), []
+    plugin = {f"dawqol/plugin/{name.rsplit('/', 1)[-1]}": sha for name, sha in listed.get("FILES", {}).items()}  # the spec puts each by its name
+    print(f"The {len(COMPILED)} parts compiled from C, and the plugin's files, by their SHA-256:")
+    for name in sorted(set(COMPILED) | set(plugin)):
+        if name not in data:
+            print(f"  {name}: MISSING in the program")
+            wrong.append(f"{name} isn't in it")
+            continue
+        digest = hashlib.sha256(data[name]).hexdigest()
+        against = ([("RELEASES.md", "gives", sums.get(name), f" for {version}")] if name in COMPILED else []) + \
+                  ([(BUNDLE_LIST, "lists", plugin.get(name), "")] if name.startswith("dawqol/plugin/") else [])
+        said = [f"{'as' if sha == digest else 'NOT as'} {where} {verb} it{when}" if sha else f"NOT in {where}{when}" for where, verb, sha, when in against]
+        print(f"  {name}: {digest[:16]}... {', and '.join(said)}")
+        none = [where for where, _, sha, _ in against if not sha]
+        bad = [where for where, _, sha, _ in against if sha and sha != digest]
+        if none:
+            wrong.append(f"{' and '.join(none)} {'gives' if len(none) == 1 else 'give'} no SHA-256 of {name}{f' for {version}' if 'RELEASES.md' in none else ''}")
+        if bad:
+            wrong.append(f"{name} doesn't have the SHA-256 that {' and '.join(bad)} {'gives' if len(bad) == 1 else 'give'}")
+    try:
+        here, noted = plugin_sources(folder), listed.get("SOURCES")
+    except OSError as error:
+        here, noted = f"not to be made ({error})", listed.get("SOURCES")
+    print(f"  the plugin's sources here (native/plugin, tools/native/layout.py and plugin.py): {'the fingerprint that' if here == noted else 'NOT the fingerprint that'} "
+          f"{BUNDLE_LIST} notes, {str(noted)[:16]}...")
+    if here != noted:
+        wrong.append(f"the plugin's sources here aren't the ones that {BUNDLE_LIST} notes")
+    return wrong
 
 
 # The code that runs before dawqol's, when the program starts.
@@ -262,6 +352,7 @@ def main(argv):
             print(f"  That's another version, so its code differs. When RELEASES.md lists {program}, get its code with git checkout v{program} and run this again.")
         print(f"Comparing its code with {FOLDER} (Python {sys.version.split()[0]}, PyInstaller {PyInstaller.__version__}):")
         exact, files = compare(FOLDER, theirs, data)
+        compiled = compare_compiled(FOLDER, data, program or here)
         wrong = compare_start(FOLDER, start)
     except Exception as error:  # a damaged download, or another kind of program
         print(f"Couldn't read the code inside {exe.name}: {error}")
@@ -273,13 +364,15 @@ def main(argv):
     why = [f"it's dawqol {program}, and this folder is {here}" if other else "",
            f"{differ} of {len(theirs)} dawqol modules aren't exactly the same" if differ else "",
            f"{len(bad_files)} of {len(files)} files differ or are missing" if bad_files else "",
+           "; ".join(compiled),
            "there's no dawqol code inside" if not theirs else "",
            f"{len(wrong)} of the {len(start)} pieces of code that run at start aren't the ones here" if wrong else "",
            "it doesn't start with tools/launcher.py" if "launcher" not in start else ""]
     why = [w for w in why if w]
     if not why:
         print(f"Verdict: the same. The {len(theirs)} dawqol modules, the {len(files)} files and the {len(start)} pieces of code that run at start inside {exe.name} "
-              f"are exactly the ones here: tools/launcher.py from this repository, the rest from PyInstaller {PyInstaller.__version__} and Python {sys.version.split()[0]}.")
+              f"are exactly the ones here: tools/launcher.py from this repository, the rest from PyInstaller {PyInstaller.__version__} and Python {sys.version.split()[0]}. "
+              f"Its {len(COMPILED)} parts compiled from C have the SHA-256 that RELEASES.md gives for {program or here}.")
         return 0
     print(f"Verdict: NOT the same: {'; '.join(why)}.")
     if wrong and "launcher" not in wrong and not other:

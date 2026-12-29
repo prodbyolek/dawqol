@@ -21,7 +21,11 @@ from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 from .windows import FL_MAIN_CLASS, user32
 
+CAN_PICK = True
+ASKS = False
+HTML_WALLPAPER = True  # FL shows a web page behind its windows (BackMode 1), so a theme's wallpaper can move there (work-in-progress/s1.1/fl-test/results.md)
 ROOT = r"Software\Image-Line"
+WRITE = winreg.KEY_SET_VALUE | winreg.KEY_QUERY_VALUE  # Windows says when a key was last written only with the second
 FIRST = 21  # themes are there since FL Studio 21
 SETTINGS_CLASS = "TMIDIForm"  # FL's settings window, all of its pages
 GRID_CLASS = "TQuickStringGrid"  # a list, like the one of themes: scrolling it changes nothing
@@ -110,15 +114,20 @@ def _documents() -> Path:
     return Path.home() / "Documents"
 
 
-def themes_folder() -> Optional[Path]:
-    """FL's folder of themes, when FL has a user data folder here."""
+def data_folder() -> Optional[Path]:
+    """Where FL keeps what belongs to this person, when it has that here."""
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, ROOT + r"\Shared\Paths") as key:
             shared = Path(winreg.QueryValueEx(key, "Shared data")[0])
     except OSError:
         shared = _documents() / "Image-Line"
     data = shared / "FL Studio"
-    return data / "Settings" / "Themes" if (data / "Settings").is_dir() else None
+    return data if (data / "Settings").is_dir() else None
+
+
+def themes_folder() -> Optional[Path]:
+    data = data_folder()
+    return data and data / "Settings" / "Themes"
 
 
 def remember(names: Sequence[str]) -> Dict[str, Dict[str, Optional[str]]]:
@@ -136,10 +145,22 @@ def remember(names: Sequence[str]) -> Dict[str, Dict[str, Optional[str]]]:
     return found
 
 
+@contextmanager
+def _noted(key, path: str) -> Iterator[None]:
+    """Windows says that a key was written when dawqol writes into it. So Your DAWs hears when it was written before, and FL doesn't
+    look opened then (installs.wrote())."""
+    from ..installs import wrote
+    before = winreg.QueryInfoKey(key)[2]
+    try:
+        yield
+    finally:
+        wrote(path, before, winreg.QueryInfoKey(key)[2])
+
+
 def dress(settings: Dict[str, str]) -> None:
     """The same settings for every version: FL writes them all as text."""
     for _, path in _versions():
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path, 0, winreg.KEY_SET_VALUE) as key:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path, 0, WRITE) as key, _noted(key, path):
             for name, value in settings.items():
                 winreg.SetValueEx(key, name, 0, winreg.REG_SZ, value)
 
@@ -148,10 +169,10 @@ def restore(remembered: Dict[str, Dict[str, Optional[str]]]) -> None:
     """Puts back what remember() found."""
     for path, settings in remembered.items():
         try:
-            key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, path, 0, winreg.KEY_SET_VALUE)
+            key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, path, 0, WRITE)
         except OSError:
             continue  # that version is gone
-        with key:
+        with key, _noted(key, path):
             for name, value in settings.items():
                 if value is not None:
                     winreg.SetValueEx(key, name, 0, winreg.REG_SZ, value)

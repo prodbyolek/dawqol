@@ -3,7 +3,9 @@ so their names and fields are checked, but nothing leaves this computer."""
 import asyncio
 import base64
 import datetime as dt
+import http.client
 import json
+import sys
 import tempfile
 import threading
 import time
@@ -12,7 +14,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from telethon import errors, functions, types
 from telethon.tl.tlobject import TLRequest
@@ -1253,6 +1255,12 @@ class CutTest(Harness):
             self.telegram._download({"id": 1, "ref": "ref1"}, self.home / "file")
         self.assertEqual(len(Reply.parts), 1)  # it didn't read on
 
+    def test_an_answer_that_makes_no_sense_is_like_no_internet(self):
+        with patch.object(urllib.request, "urlopen", side_effect=http.client.BadStatusLine("hello")):
+            for ask in (lambda: self.telegram._http("GET", "/connect/telegram", None, "token"), lambda: self.telegram._download({"id": 1, "ref": "ref1"}, self.home / "file")):
+                with self.assertRaises(OSError):  # so it's asked again
+                    ask()
+
     def test_quitting_stops_the_look_right_before_a_send(self):
         self.work["messages"] = [message(at=int(time.time()) + 2, files=())]  # due within seconds: it waits for its time
 
@@ -1378,7 +1386,7 @@ class LedgerTest(Harness):
         self.client.refuse[functions.messages.UploadMediaRequest] = errors.ServerError(None, "INTERNAL", 500)  # the files aren't up yet
         self.down.add("/connect/telegram/done")
         self.go(self.telegram._sync)
-        self.assertEqual(self.noted()["1"][message()["key"]]["ids"][0], 41)
+        self.assertEqual(self.noted()["1"][self.work["messages"][0]["key"]]["ids"][0], 41)
         self.secrets["telegram"] = b"kept"
         self.telegram._token = ""  # removed on the dashboard
         self.go(self.telegram._logged_out)
@@ -2544,6 +2552,9 @@ class AppTest(unittest.TestCase):
                 test.events.append("telegram stopped")
 
         class Link:
+            def hand_over(self):
+                test.events.append("no more songs")
+
             def stop(self, log_out=False):
                 test.events.append(("link stopped", log_out))
 
@@ -2551,9 +2562,26 @@ class AppTest(unittest.TestCase):
             pass
 
         self.loader = SimpleNamespace(_link=Link(), _token="old-token", _leaving=[], _login=None, telegram=Telegram(), keys=None, skins=None,
-                                      fl_skins=None, engine=SimpleNamespace(stop=nothing), _configure=nothing, _refresh_tray=nothing,
+                                      fl_skins=None, downloads=None, folders=None, cleaner=None, monitor=None, installs=None, engine=SimpleNamespace(stop=nothing), stats=SimpleNamespace(stop=nothing), _configure=nothing, _refresh_tray=nothing,
                                       window=SimpleNamespace(show_startup=nothing, show_login=nothing, bring_to_front=nothing))
         self.loader._finish_leaving = lambda: app.Loader._finish_leaving(self.loader)
+
+    def test_a_newer_loader_gets_the_downloaders_list(self):
+        self.app.Loader.hand_over(self.loader)  # on a Mac there's no Downloader
+        self.loader.downloads = SimpleNamespace(handing_over=False)
+        self.app.Loader.hand_over(self.loader)
+        self.assertTrue(self.loader.downloads.handing_over)
+
+    def test_a_mac_looks_at_its_login_item_before_a_newer_one_takes_over(self):
+        """Somebody may have taken it out while this version ran. The next one would take that for what an update did to it, and put it back."""
+        looked = []
+        with patch.object(self.app, "MAC", True), patch.object(self.app.autostart, "refresh", lambda: looked.append("login item")):
+            self.app.Loader.hand_over(self.loader)
+        with patch.object(self.app, "MAC", True), patch.object(self.app.autostart, "refresh", side_effect=OSError("no")):
+            self.app.Loader.hand_over(self.loader)  # nothing keeps the newer one from taking over
+        with patch.object(self.app.autostart, "refresh", lambda: looked.append("on Windows")):
+            self.app.Loader.hand_over(self.loader)
+        self.assertEqual(looked, ["login item"])
 
     def test_a_newer_loader_waits_until_the_running_one_has_quit(self):
         clock, busy = [0.0], self.app.QLocalSocket.LocalSocketError.UnknownSocketError
@@ -2577,18 +2605,169 @@ class AppTest(unittest.TestCase):
             self.assertTrue(self.app.SingleInstance._wait_until_gone(SimpleNamespace(_name="dawqol-test")))
         self.assertGreaterEqual(clock[0], tg.SEND_SECONDS + 5)  # two at once would share their files and logins
         self.assertGreaterEqual(self.app.TAKE_OVER_SECONDS, self.app.QUIT_SECONDS + tg.STOP_SECONDS)
-        # Loader.stop(): the other helpers (4 + 2 + 3 + 3 + 3 s at most), and ending a Log out's dawqol login (4 s)
-        self.assertGreaterEqual(self.app.TAKE_OVER_SECONDS, self.app.QUIT_SECONDS + tg.STOP_SECONDS + 15 + 4)
+
+    def test_a_newer_loader_waits_as_long_as_the_running_one_can_take_to_quit(self):
+        """Loader.stop() at its slowest: no thread or program of the real helpers ever ends, so each wait lasts as long as its own time
+        limit, and a Log out is under way. It's counted from the helpers themselves, so that a new one's wait isn't forgotten."""
+        import os
+        import subprocess
+        import test_login  # Qt without a screen, before PySide6 loads
+        from unittest.mock import DEFAULT, MagicMock
+        from dawqol import downloads, link, monitor_host
+        from dawqol.config import Config
+
+        qt = test_login.QApplication.instance() or test_login.QApplication([])
+        pretended = ("DiscordPresence", "Plugin", "get_live", "get_fl", "get_window_lister")  # they'd reach Discord, the DAWs and the plugin's folders
+        with patch.multiple(self.app, **{name: DEFAULT for name in pretended if hasattr(self.app, name)}):  # a Mac has no plugin
+            loader = self.app.Loader(qt, has_tray=False)  # the rest is real
+        waits = []
+
+        def waited(seconds):
+            waits.append(seconds)
+
+        class Running:  # a program that doesn't end
+            pid = 4_194_307  # no program on Windows or a Mac has this number
+
+            def poll(self):
+                return None
+
+            def wait(self, timeout=None):
+                waited(timeout)
+                raise subprocess.TimeoutExpired("dawqol-test", timeout)
+
+            def terminate(self):
+                pass
+
+            kill = terminate
+
+        class Socket:  # to Audio Monitor's meters: what the loader says stays on its way, and nothing comes back
+            def state(self):
+                return monitor_host.QLocalSocket.LocalSocketState.ConnectedState
+
+            def bytesToWrite(self):
+                return 1
+
+            def bytesAvailable(self):
+                return 0
+
+            def waitForBytesWritten(self, ms):
+                waited(ms / 1000)
+
+            waitForReadyRead = waitForBytesWritten
+
+            def readAll(self):
+                return SimpleNamespace(data=lambda: b"")
+
+            def write(self, *_):
+                pass
+
+            flush = abort = write
+
+        def ran(command, timeout=None, **_):  # taskkill and its like: nothing is started for real
+            waited(timeout)
+            raise subprocess.TimeoutExpired(command, timeout)
+
+        loader._link = link.Link("token", Config(), MagicMock(), lambda config: None, lambda state: None)
+        loader._leaving = [(threading.Thread(target=lambda: None), link.Link("token", Config(), MagicMock(), lambda config: None, lambda state: None))]
+        loader.telegram._idle.clear()  # a message is on its way to Telegram
+        loader.downloads._songs.append(downloads.Song(1, "youtube", "https://youtu.be/dawqol", step="loading", process=Running()))
+        loader.monitor._exports._running, loader.monitor._exports._waiting = Running(), 1  # the Export check measures a render, and one more waits
+        loader.monitor._child = monitor_host._Child(Running(), MagicMock(), 0.0)
+        loader.monitor._child.socket = Socket()
+        with patch.object(threading.Thread, "start", lambda thread: None):
+            loader.installs.start()  # its thread is made only then
+        with patch.object(threading.Thread, "is_alive", lambda thread: True), patch.object(threading.Thread, "join", lambda thread, timeout=None: waited(timeout)), \
+                patch.object(threading.Event, "wait", lambda event, timeout=None: event.is_set() or waited(timeout)), \
+                patch.object(threading.Condition, "wait_for", lambda condition, done, timeout=None: done() or waited(timeout)), \
+                patch.object(subprocess, "run", ran), patch.object(subprocess, "Popen", side_effect=AssertionError("nothing may start")), \
+                patch.object(os, "killpg", lambda group, sign: None, create=True), patch.object(time, "sleep", waited), \
+                self.assertLogs("dawqol.monitor_host", "WARNING"):  # its meters don't end either
+            self.app.Loader.stop(loader)
+        self.assertNotIn("stop", loader.monitor._failing)  # Audio Monitor's stop() went all the way: it carries on past a mistake
+        self.assertNotIn(None, waits)  # nothing waits without an end
+        room = 10  # for what has no time limit: writing down the DAW stats and the Downloader's list, and the newer loader's own looks
+        self.assertGreaterEqual(self.app.TAKE_OVER_SECONDS, sum(waits) + room, f"Loader.stop() can take {sum(waits):.2f} s: {waits}")
+
+    def test_on_a_mac_a_newer_loader_waits_for_the_lock_not_the_socket(self):
+        """Once 50 connections wait at a loader that's busy quitting, macOS refuses the next ones, and that looked like gone. Each loader
+        holds a lock while it runs, which macOS takes away when it ends, however it ends."""
+        clock, refused = [0.0], self.app.QLocalSocket.LocalSocketError.ConnectionRefusedError
+
+        class Socket:  # refused all along: the queue is full
+            def connectToServer(self, name):
+                pass
+
+            def waitForConnected(self, ms):
+                return False
+
+            def error(self):
+                return refused
+
+            def abort(self):
+                pass
+
+        fake_time = SimpleNamespace(monotonic=lambda: clock[0], sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+        with patch.object(self.app, "QLocalSocket", Socket), patch.object(self.app, "time", fake_time), patch.object(self.app, "MAC", True):
+            with patch.object(self.app, "_still_there", lambda: clock[0] < 40):
+                self.assertTrue(self.app.SingleInstance._wait_until_gone(SimpleNamespace(_name="dawqol-test")))
+            self.assertGreaterEqual(clock[0], 40)
+            with patch.object(self.app, "_still_there", lambda: True):
+                self.assertFalse(self.app.SingleInstance._wait_until_gone(SimpleNamespace(_name="dawqol-test")))  # it runs on
+
+    def test_on_a_mac_a_loader_that_doesnt_answer_isnt_taken_for_gone(self):
+        clock, listened, refused = [0.0], [], self.app.QLocalSocket.LocalSocketError.ConnectionRefusedError
+
+        class Socket:
+            def connectToServer(self, name):
+                pass
+
+            def waitForConnected(self, ms):
+                return False
+
+            def error(self):
+                return refused
+
+        instance = SimpleNamespace(_name="dawqol-test", _version="0.11.0", _running=None, _server=SimpleNamespace(listen=lambda name: listened.append(name) or True))
+        fake_time = SimpleNamespace(monotonic=lambda: clock[0], sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+        with tempfile.TemporaryDirectory() as folder, patch.dict(sys.modules, {"fcntl": SimpleNamespace(flock=lambda file, how: None, LOCK_EX=2)}), \
+                patch.object(self.app, "data_dir", lambda: Path(folder)), patch.object(self.app, "QLocalSocket", Socket), patch.object(self.app, "time", fake_time), \
+                patch.object(self.app, "MAC", True), patch.object(self.app, "_still_there", lambda: clock[0] < 30), \
+                patch.object(self.app.system, "hold", lambda path: f"holds {Path(path).name}"), patch.object(self.app, "QLocalServer", SimpleNamespace(removeServer=lambda name: None)):
+            self.assertFalse(self.app.SingleInstance.claim(instance, background=True))  # it's busy, but there: two at once would share their files
+            self.assertEqual(listened, [])
+            self.assertTrue(self.app.SingleInstance.claim(instance, background=True, wait_silent=True))  # uninstalling waits for it
+        self.assertEqual((listened, instance._running), (["dawqol-test"], "holds running"))
+        self.assertGreaterEqual(clock[0], 30)
+
+    def test_a_mac_lets_the_lock_go_after_the_socket(self):
+        """Qt deletes the socket by its name, and that could already be the next loader's if that had begun."""
+        order = []
+        instance = SimpleNamespace(_server=SimpleNamespace(close=lambda: order.append("socket")), _running=SimpleNamespace(close=lambda: order.append("lock")))
+        self.app.SingleInstance.release(instance)
+        self.assertEqual((order, instance._running), (["socket", "lock"], None))
 
     def test_uninstalling_removes_nothing_while_the_running_loader_stays(self):
         for claimed, code in ((False, 1), (True, 0)):  # the running loader didn't close in time, or it did
-            instance = SimpleNamespace(claim=lambda background, wait_silent, claimed=claimed: claimed and wait_silent)  # also for a silent one
+            instance = SimpleNamespace(claim=lambda background, wait_silent, anyway, claimed=claimed: claimed and wait_silent and anyway)  # also for a silent one
             with patch.object(self.app, "QCoreApplication", SimpleNamespace(instance=lambda: "the test's own")), \
-                    patch.object(self.app, "SingleInstance", lambda version: instance), patch.object(self.app.install, "uninstall") as uninstall, \
+                    patch.object(self.app, "SingleInstance", lambda: instance), patch.object(self.app.install, "uninstall") as uninstall, \
                     patch.object(self.app, "warn") as warned:
                 self.assertEqual(self.app.run_uninstall(), code)
-            self.assertEqual(uninstall.called, claimed)
-            self.assertEqual(warned.called, not claimed)  # the person hears why nothing was removed
+                self.assertEqual(uninstall.mock_calls, [call(False)] * claimed)
+                self.assertEqual(warned.called, not claimed)  # the person hears why nothing was removed
+                warned.reset_mock()
+                self.assertEqual(self.app.run_uninstall(quiet=True), code)
+                self.assertEqual(uninstall.mock_calls[1:], [call(True)] * claimed)
+                self.assertFalse(warned.called)
+
+    def test_uninstalling_quietly_is_asked_for_on_the_command_line(self):
+        from dawqol.__main__ import main
+
+        for flags, quiet in (([], False), (["--quiet"], True)):
+            with patch.object(sys, "argv", ["dawqol", "--uninstall", *flags]), patch.object(self.app, "run_uninstall", return_value=0) as run, self.assertRaises(SystemExit) as ended:
+                main()
+            run.assert_called_once_with(quiet)
+            self.assertEqual(ended.exception.code, 0)
 
     def test_uninstalling_waits_for_a_loader_that_doesnt_answer_and_a_start_leaves_it_alone(self):
         clock, listened, gone = [0.0], [], self.app.QLocalSocket.LocalSocketError.ServerNotFoundError
@@ -2660,19 +2839,19 @@ class AppTest(unittest.TestCase):
 
     def test_logging_out_ends_the_dawqol_login_only_once_telegram_has_left(self):
         self.app.Loader.log_out(self.loader)
-        wait_for(lambda: self.events)
+        wait_for(lambda: len(self.events) > 1)
         time.sleep(0.1)
-        self.assertEqual(self.events, [("leave", "old-token", self.app.LEAVE_SECONDS)])  # the dawqol login still works meanwhile
+        self.assertEqual(self.events, ["no more songs", ("leave", "old-token", self.app.LEAVE_SECONDS)])  # the dawqol login still works meanwhile
         self.release.set()
         wait_for(lambda: ("link stopped", True) in self.events)
-        self.assertEqual(self.events, [("leave", "old-token", self.app.LEAVE_SECONDS), "left", ("link stopped", True)])
+        self.assertEqual(self.events, ["no more songs", ("leave", "old-token", self.app.LEAVE_SECONDS), "left", ("link stopped", True)])
 
     def test_quitting_right_after_log_out_still_ends_the_dawqol_login(self):
         self.app.Loader.log_out(self.loader)
-        wait_for(lambda: self.events)
+        wait_for(lambda: len(self.events) > 1)
         with patch.object(self.app, "QUIT_SECONDS", 0.2):
             self.app.Loader.stop(self.loader)  # Quit while Telegram is still leaving
-        self.assertEqual(self.events, [("leave", "old-token", self.app.LEAVE_SECONDS), ("link stopped", True), "telegram stopped"])
+        self.assertEqual(self.events, ["no more songs", ("leave", "old-token", self.app.LEAVE_SECONDS), ("link stopped", True), "telegram stopped"])
         self.release.set()
         wait_for(lambda: "left" in self.events)
 

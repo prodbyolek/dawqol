@@ -21,6 +21,7 @@ from .windows import _exe, user32
 WINDOW_CLASS = "Ableton Live Window Class"  # the main window, Settings and dialogs
 SETTINGS_KEYS = "+,"  # how the menu entry ends, in every language: "Settings…\tCtrl+,"
 PATIENCE = 6.0
+ASKS = False  # nobody has to let us into its folder of themes
 
 user32.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
 user32.FindWindowExW.restype = wintypes.HWND
@@ -176,6 +177,11 @@ def theme_folders() -> List[Path]:
 
 def themes_of(program: str) -> Path:
     return Path(program).parent.parent / "Resources" / "Themes"
+
+
+def name_of(folder: Path) -> str:
+    """Whose themes these are: "Live 12 Suite"."""
+    return folder.parents[1].name
 
 
 def _windows() -> List[int]:

@@ -1,0 +1,2 @@
+# version, when, and in which FL Studio and Live a project with it was opened after it was taken out
+1.0.0  2026-12-25  FL Studio 26.1.7, Live 12.3.5

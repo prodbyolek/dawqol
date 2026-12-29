@@ -17,6 +17,7 @@ dependencies = [
     "cryptg>=0.5",  # Telethon's encryption in C: big files would crawl in pure Python
     "pyobjc-framework-Quartz>=10; sys_platform == 'darwin'",
     "pyobjc-framework-Cocoa>=10; sys_platform == 'darwin'",
+    "truststore>=0.10; sys_platform == 'darwin'",  # the authorities in the Mac's keychain, as Python on Windows reads Windows' own
 ]
 
 [project.optional-dependencies]
@@ -30,7 +31,7 @@ dawqol = "dawqol.__main__:main"
 packages = ["dawqol", "dawqol.backends"]
 
 [tool.setuptools.package-data]
-dawqol = ["plugins.json", "logos.json", "shortcuts.json", "icon.png", "login.png"]
+dawqol = ["plugins.json", "logos.json", "shortcuts.json", "helpers.json", "icon.png", "login.png", "fonts/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "dawqol.__version__" }

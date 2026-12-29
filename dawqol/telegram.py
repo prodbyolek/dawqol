@@ -1,4 +1,4 @@
-"""Auto-send's Telegram: messages go out from the person's own Telegram account, so this loader sends them.
+"""Send's Telegram: messages go out from the person's own Telegram account, so this loader sends them.
 
 Linking: the page asks over the live connection (link.py, api/live.py), with a one-time code from dawqol.com. This
 logs in to Telegram with a QR code that the person scans with Telegram on their phone. Accounts with a password get
@@ -1587,22 +1587,22 @@ class Telegram:
 
     @staticmethod
     def _http(method: str, path: str, body: Optional[dict], token: str) -> dict:
-        from .login import USER_AGENT, tls
+        from .login import USER_AGENT, tls, whole
 
         request = urllib.request.Request(
             SITE + path, method=method, data=None if body is None else json.dumps(body).encode(),
             headers={"Authorization": f"Bearer {token}", "User-Agent": USER_AGENT, "Content-Type": "application/json"})
-        with urllib.request.urlopen(request, timeout=30, context=tls()) as reply:
+        with whole(), urllib.request.urlopen(request, timeout=30, context=tls()) as reply:
             return json.loads(reply.read(8 * 1024 * 1024))
 
     def _download(self, file: dict, path: Path) -> None:
-        from .login import USER_AGENT, tls
+        from .login import USER_AGENT, tls, whole
 
         token = self._token
         request = urllib.request.Request(f"{SITE}/connect/telegram/file/{file['id']}?ref={urllib.parse.quote(file['ref'])}",
                                          headers={"Authorization": f"Bearer {token}", "User-Agent": USER_AGENT})
         try:
-            with urllib.request.urlopen(request, timeout=60, context=tls()) as reply, open(path, "wb") as out:
+            with whole(), urllib.request.urlopen(request, timeout=60, context=tls()) as reply, open(path, "wb") as out:
                 while True:
                     part = reply.read(1024 * 1024)
                     if not part:

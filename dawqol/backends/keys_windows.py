@@ -1,6 +1,8 @@
 """Shortcuts on Windows: notices your keys while a DAW is in front, and presses the DAW's own keys instead.
 
-Keys are only looked at while a DAW that has shortcuts is in front. Nothing is stored or sent anywhere.
+Keys are only looked at while a DAW that has shortcuts is in front. No key is stored or sent anywhere. What it finds out about the keyboard
+goes to the Shortcuts page, so that it draws the right one (hints): the layout, the names keyboards give themselves, whether there's a
+battery, and whether a number-pad key or the one beside the left Shift was ever pressed, never which one.
 In a text field and in plugin windows everything is left alone, so typing a name just works.
 """
 
@@ -16,7 +18,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from ..config import Config
 from ..daws import DawSpec, recognise
-from ..shortcuts import MODIFIERS, PLACES, Press, combination, for_daw, types_text
+from ..shortcuts import MODIFIERS, PLACES, Press, TELLING, combination, for_daw, for_monitor, keyboard_names, types_text
 from .windows import _class, _exe, _fl_class, _focus, _parents, _title, user32
 
 log = logging.getLogger(__name__)
@@ -28,7 +30,11 @@ ASK_SECONDS = 0.15  # Windows gives up on us after 0.3
 OURS = 0x6461_7771  # marks the keys we press ourselves
 
 WM_KEYUP, WM_TIMER, WM_QUIT, WM_PRESS, WM_CONFIGURE = 0x0101, 0x0113, 0x0012, 0x8001, 0x8002
-EXTENDED, RELEASED = 0x01, 0x80  # in _KeyEvent.flags
+EXTENDED, INJECTED, RELEASED = 0x01, 0x10, 0x80  # in _KeyEvent.flags. INJECTED: a program pressed it
+RIM_TYPEKEYBOARD, RIDI_DEVICENAME = 1, 0x20000007  # for GetRawInputDeviceList and GetRawInputDeviceInfoW
+ERROR = 0xFFFFFFFF  # what those two say when they fail, as a UINT
+INVALID = ctypes.c_void_p(-1).value  # INVALID_HANDLE_VALUE
+ALTGR_SIGNS = "@€\\|[]{}~ł"  # signs that need AltGr on keyboards that have it
 TO_SCAN, TO_CHARACTER, SCAN_TO_KEY, TO_LONG_SCAN = 0, 2, 3, 4  # for MapVirtualKeyExW
 EDIT, DOCUMENT, WINDOW, PANE = 50004, 50030, 50032, 50033  # UI Automation control types
 GW_OWNER = 4  # for GetWindow
@@ -69,6 +75,15 @@ class _Input(ctypes.Structure):
     _fields_ = [("type", wintypes.DWORD), ("any", _AnyInput)]
 
 
+class _RawInputDevice(ctypes.Structure):
+    _fields_ = [("handle", wintypes.HANDLE), ("type", wintypes.DWORD)]
+
+
+class _PowerStatus(ctypes.Structure):
+    _fields_ = [("ac", ctypes.c_ubyte), ("battery", ctypes.c_ubyte), ("percent", ctypes.c_ubyte), ("saver", ctypes.c_ubyte),
+                ("seconds", wintypes.DWORD), ("full_seconds", wintypes.DWORD)]
+
+
 HookProc = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
 user32.SetWindowsHookExW.argtypes = [ctypes.c_int, HookProc, wintypes.HINSTANCE, wintypes.DWORD]
 user32.SetWindowsHookExW.restype = wintypes.HHOOK
@@ -95,13 +110,30 @@ kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
 kernel32.OpenProcess.restype = wintypes.HANDLE
 kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
 advapi32.OpenProcessToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
+user32.GetKeyboardType.argtypes = [ctypes.c_int]
+user32.GetKeyboardType.restype = ctypes.c_int
+user32.GetRawInputDeviceList.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.UINT), wintypes.UINT]
+user32.GetRawInputDeviceList.restype = wintypes.UINT
+user32.GetRawInputDeviceInfoW.argtypes = [wintypes.HANDLE, wintypes.UINT, ctypes.c_void_p, ctypes.POINTER(wintypes.UINT)]
+user32.GetRawInputDeviceInfoW.restype = wintypes.UINT
+kernel32.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+kernel32.CreateFileW.restype = wintypes.HANDLE
+kernel32.GetSystemPowerStatus.argtypes = [ctypes.POINTER(_PowerStatus)]
+kernel32.GetSystemPowerStatus.restype = wintypes.BOOL
+try:
+    hid = ctypes.WinDLL("hid", use_last_error=True)
+    hid.HidD_GetProductString.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.ULONG]
+    hid.HidD_GetProductString.restype = wintypes.BOOLEAN
+except OSError:  # a Windows without it, like some servers
+    hid = None
 
 
 class ShortcutKeys:
-    """Everything happens on its own thread. on_change runs there too."""
+    """Everything happens on its own thread. on_change runs there too (and once on the "keyboards" thread), and so does on_action: one of Audio Monitor's keys was pressed
+    ("monitor-show", say), which presses nothing in the DAW."""
 
-    def __init__(self, on_change: Callable[[], None] = lambda: None):
-        self.on_change = on_change
+    def __init__(self, on_change: Callable[[], None] = lambda: None, on_action: Callable[[str], None] = lambda does: None):
+        self.on_change, self.on_action = on_change, on_action
         self.labels: Dict[str, str] = {}  # what's printed on the keys, where it differs from a US keyboard
         self.blocked = False  # the DAW runs as administrator, so Windows keeps its keys from us
         self._config: Optional[Config] = None
@@ -116,12 +148,17 @@ class ShortcutKeys:
         self._thread_id = 0
         self._ready = threading.Event()
         self._thread = threading.Thread(target=self._run, name="keys", daemon=True)
+        self._layout: Tuple[str, str, Optional[bool]] = ("", "", None)  # what the layout says, see _layout_hints()
+        self._keyboards: Tuple[List[str], Optional[bool]] = ([], None)  # their names, and whether there's a battery
+        self._seen = {"pad": False, "iso": False}  # see TELLING
+        self._looking = threading.Thread(target=self._look_at_keyboards, name="keyboards", daemon=True)
 
     # Called from other threads
 
     def start(self) -> None:
         self._thread.start()
         self._ready.wait()
+        self._looking.start()
 
     def stop(self) -> None:
         self._post(WM_QUIT)
@@ -133,6 +170,12 @@ class ShortcutKeys:
         self._config = config
         self._post(WM_CONFIGURE)
 
+    @property
+    def hints(self) -> dict:
+        """What the Shortcuts page may know about this keyboard, so that it draws the right one (api/keyboards.py checks it): never a key."""
+        (layout, shape, altgr), (names, laptop) = self._layout, self._keyboards
+        return {"layout": layout, "shape": shape, "altgr": altgr, "laptop": laptop, "names": list(names), "seen": dict(self._seen)}
+
     def _post(self, message: int) -> None:
         if self._thread_id:
             user32.PostThreadMessageW(self._thread_id, message, 0, 0)
@@ -143,7 +186,8 @@ class ShortcutKeys:
         message = wintypes.MSG()
         user32.PeekMessageW(ctypes.byref(message), None, 0, 0, 0)  # from here on others can post to us
         self._thread_id = kernel32.GetCurrentThreadId()
-        self.labels = _labels(user32.GetKeyboardLayout(0))
+        layout = user32.GetKeyboardLayout(0)
+        self.labels, self._layout = _labels(layout), _layout_hints(layout)
         self._ready.set()
         user32.SetTimer(None, 0, LOOK_MS, None)
         try:
@@ -172,9 +216,10 @@ class ShortcutKeys:
             self._live = spec.key == "live"
             if _takes_shortcuts(spec, window):
                 self._presses = for_daw(self._config, spec, version)
-            before = self.labels, self.blocked
-            self.labels, self.blocked = _labels(user32.GetKeyboardLayout(thread)), _is_out_of_reach(pid.value)
-            if before != (self.labels, self.blocked):
+            self._presses = {**self._presses, **for_monitor(self._config.monitor_shortcuts)}  # in any window of the DAW, and over its own
+            before, layout = (self.labels, self.blocked, self._layout), user32.GetKeyboardLayout(thread)
+            self.labels, self.blocked, self._layout = _labels(layout), _is_out_of_reach(pid.value), _layout_hints(layout)
+            if before != (self.labels, self.blocked, self._layout):
                 self.on_change()
         self._listen(bool(self._presses))
 
@@ -208,6 +253,8 @@ class ShortcutKeys:
         place = PLACE_OF.get(scan)
         if event.flags & RELEASED:
             return self._held.pop(place, None) is not None
+        if not event.flags & INJECTED:  # what a person pressed, not a program
+            self._saw(place)
         if place in self._held:  # still down, this is the keyboard repeating it
             press = self._held[place]
             if press and press.repeat:
@@ -220,12 +267,38 @@ class ShortcutKeys:
         press = self._presses.get(keys)
         if press is None:
             return False
-        if user32.GetForegroundWindow() != self._window or not self._is_free(keys):
+        if user32.GetForegroundWindow() != self._window or not press.does and not self._has_key(press.key) or not self._is_free(keys):
             self._held[place] = None
             return False
         self._held[place] = press
         self._soon(press)
         return True
+
+    def _saw(self, place: Optional[str]) -> None:
+        """A key that somebody pressed. A number-pad key or the one beside the left Shift says something about the keyboard, once:
+        one lookup per key, since Windows waits for _takes."""
+        kind = TELLING.get(place)
+        if kind and not self._seen[kind]:
+            self._seen = {**self._seen, kind: True}  # a new dict, for the thread that reads hints
+            self.on_change()
+
+    def _look_at_keyboards(self) -> None:
+        """Once per start, on a thread of its own: opening devices can take a moment."""
+        try:
+            found = _keyboard_names(), _has_battery()
+        except Exception:
+            log.exception("What the keyboards are called can't be read")
+            return
+        if found != self._keyboards:
+            self._keyboards = found
+            self.on_change()
+
+    def _has_key(self, key: str) -> bool:
+        """On many keyboards "[" takes AltGr. Then the key you pressed stays the DAW's, instead of doing nothing at all."""
+        if _find_key(key, user32.GetKeyboardLayout(user32.GetWindowThreadProcessId(self._window, None))):
+            return True
+        log.info("There is no key for %r on this keyboard", key)
+        return False
 
     def _is_free(self, keys: str) -> bool:
         """Not typing and not in a plugin. When that's unclear, only keys that don't write anything are safe."""
@@ -240,10 +313,12 @@ class ShortcutKeys:
     def _send(self, press: Press) -> None:
         if user32.GetForegroundWindow() != self._window:
             return
+        if press.does:  # Audio Monitor's: here, and not where Windows waits for the hook's answer
+            self.on_action(press.does)
+            return
         layout = user32.GetKeyboardLayout(user32.GetWindowThreadProcessId(self._window, None))
         found = _find_key(press.key, layout)
         if not found:
-            log.info("There is no key for %r on this keyboard", press.key)
             return
         vk, scan, extra = found
         wanted = press.modifiers | extra
@@ -309,10 +384,65 @@ def _labels(layout) -> Dict[str, str]:
     for place, usual in US_LABELS.items():
         key = user32.MapVirtualKeyExW(PLACES[place], SCAN_TO_KEY, layout)
         character = chr(user32.MapVirtualKeyExW(key, TO_CHARACTER, layout) & 0xFFFF)
-        character = character.upper() if len(character.upper()) == 1 else character  # there is no big "ß"
+        capital = "İ" if character == "i" else character.upper()  # Turkish keyboards have it on another key than I
+        character = capital if len(capital) == 1 else character  # there is no big "ß"
         if character != usual and character.isprintable() and character.strip():
             labels[place] = character
     return labels
+
+
+def _layout_hints(layout) -> Tuple[str, str, Optional[bool]]:
+    """What a keyboard layout says about the keyboard: its number ("04070407" is German), "jis" for a Japanese keyboard, and whether it
+    has AltGr: a sign that often needs it takes Ctrl and Alt there."""
+    shape = "jis" if user32.GetKeyboardType(0) == 7 else ""
+    if not layout:
+        return "", shape, None
+    altgr = any(found != -1 and found >> 8 & 6 == 6 for found in (user32.VkKeyScanExW(sign, layout) for sign in ALTGR_SIGNS))
+    return f"{layout & 0xFFFFFFFF:08x}", shape, altgr
+
+
+def _has_battery() -> Optional[bool]:
+    """Mostly whether this is a laptop. None when Windows can't tell."""
+    status = _PowerStatus()
+    if not kernel32.GetSystemPowerStatus(ctypes.byref(status)) or status.battery == 255:
+        return None
+    return status.battery != 128
+
+
+def _raw_keyboards() -> List[str]:
+    """Where Windows has each keyboard, for _product()."""
+    count, size = wintypes.UINT(), ctypes.sizeof(_RawInputDevice)
+    if user32.GetRawInputDeviceList(None, ctypes.byref(count), size) == ERROR or not count.value:
+        return []
+    devices = (_RawInputDevice * count.value)()
+    found = user32.GetRawInputDeviceList(devices, ctypes.byref(count), size)
+    paths = []
+    for device in devices[:0 if found == ERROR else found]:
+        length = wintypes.UINT()
+        if device.type != RIM_TYPEKEYBOARD or user32.GetRawInputDeviceInfoW(device.handle, RIDI_DEVICENAME, None, ctypes.byref(length)) == ERROR or not length.value:
+            continue
+        name = ctypes.create_unicode_buffer(length.value)
+        if user32.GetRawInputDeviceInfoW(device.handle, RIDI_DEVICENAME, name, ctypes.byref(length)) not in (0, ERROR):
+            paths.append(name.value)
+    return paths
+
+
+def _product(path: str) -> Optional[str]:
+    """What a keyboard calls itself, like "Keychron K6". It's opened without any access, which is enough to ask that and reads no keys."""
+    if hid is None:
+        return None
+    handle = kernel32.CreateFileW(path, 0, 3, None, 3, 0, None)  # shared for reading and writing, OPEN_EXISTING
+    if handle in (None, INVALID):
+        return None
+    try:
+        name = ctypes.create_unicode_buffer(127)  # HID strings have at most 126 characters
+        return name.value if hid.HidD_GetProductString(handle, name, ctypes.sizeof(name)) else None
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def _keyboard_names() -> List[str]:
+    return keyboard_names(_product(path) for path in _raw_keyboards())
 
 
 def _typing_in_fl(window) -> Optional[bool]:

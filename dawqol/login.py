@@ -14,23 +14,27 @@ import logging
 import platform
 import secrets
 import ssl
+import subprocess
+import sys
 import threading
 import urllib.error
 import urllib.parse
 import urllib.request
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Callable, Iterator, Optional
 
 import certifi
 
 from . import __version__
 from .config import SITE
+from .system import MAC
 
 log = logging.getLogger(__name__)
 GIVE_UP_SECONDS = 600
 STAY_SECONDS = 10  # after the answer: a double click on Connect brings the browser here twice
-USER_AGENT = f"dawqol/{__version__}"
+USER_AGENT = f"dawqol/{__version__}{' (macOS)' if MAC else ''}"  # so that dawqol.com knows which updates it needs (api/store.py)
 
 # Read once: the packed loader has this file in %TEMP%, and other programs empty that while it runs
 AUTHORITIES = Path(certifi.where()).read_text("ascii", "ignore")
@@ -40,12 +44,44 @@ def tls() -> Optional[ssl.SSLContext]:
     """Trust what the computer trusts, plus the usual authorities that a fresh Windows can miss."""
     if not SITE.startswith("https://"):
         return None
-    context = ssl.create_default_context()
+    return trusting()
+
+
+def trusting() -> ssl.SSLContext:
+    """What the computer trusts, plus certifi's authorities. Python on a Mac only reads a fixed list of Apple's, not the keychain, where a virus
+    scanner or a company's network puts the authority that it signs every page with. truststore asks macOS itself, as Python on Windows does."""
+    context = None
+    if sys.platform == "darwin":
+        try:
+            import truststore
+
+            context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        except Exception as error:  # not there, or macOS's own part of it can't be loaded
+            log.warning("Can't ask macOS which authorities it trusts (%s)", error)
+    context = context or ssl.create_default_context()
     context.load_verify_locations(cadata=AUTHORITIES)
     return context
 
 
+@contextmanager
+def whole() -> Iterator[None]:
+    """Around a request: an answer that breaks off or makes no sense counts as no internet. By itself it isn't an OSError."""
+    try:
+        yield
+    except http.client.HTTPException as error:
+        raise ConnectionError(repr(error)) from error
+
+
 def computer_name() -> str:
+    """On a Mac the name in System Settings › General › About. Its network name can be "Mac" or a number that the network gave it."""
+    if sys.platform == "darwin":
+        try:
+            said = subprocess.run(["/usr/sbin/scutil", "--get", "ComputerName"], stdin=subprocess.DEVNULL, capture_output=True, timeout=5)
+            name = said.stdout.decode("utf-8", "replace").strip()
+            if said.returncode == 0 and name:
+                return name
+        except (OSError, subprocess.SubprocessError):
+            pass
     return platform.node().split(".")[0] or "My computer"
 
 

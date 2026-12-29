@@ -10,7 +10,7 @@ import psutil
 from .backends import Window
 from .config import Config
 from .daws import RunningDaw, find_daws
-from .plugins import Plugin, PluginDatabase, clean_title, compact
+from .plugins import Plugin, PluginDatabase
 
 IDLE = "Making music"
 Activity = Tuple[str, Optional[Plugin]]  # what to say, and the plugin it's about
@@ -42,6 +42,7 @@ class Tracker:
     ):
         self._process_start = process_start
         self._active_pid: Optional[int] = None
+        self._start: Optional[int] = None  # only asked once: on a Mac the answer can change by a second
         # (pid, window title, activity, time last focused)
         self._last: Optional[Tuple[int, str, Activity, float]] = None
         self.configure(config)
@@ -56,6 +57,8 @@ class Tracker:
         if daw is None:
             self._active_pid = self._last = None
             return None
+        if daw.pid != self._active_pid or self._start is None:
+            self._start = self._process_start(daw.pid)
         self._active_pid = daw.pid
         show_project = self.config.show_project_name and daw.project
         details, plugin = self._activity(daw, now)
@@ -63,7 +66,7 @@ class Tracker:
             name=daw.full_name,
             details=details,
             state=f"Project: {daw.project}" if show_project else None,
-            start=self._process_start(daw.pid),
+            start=self._start,
             icon=self.database.daw_logo(daw.spec.name),
             plugin=plugin.name if plugin else "",
             logo=self.database.logo(plugin) if plugin else "",
@@ -104,7 +107,7 @@ class Tracker:
         sure = daw.is_plugin_window(window)
         if window.window_class and not sure:
             # "Massive Kick" is a sample and "Export Video" a dialog, so here the whole title has to match.
-            if not plugin or not plugin.known or compact(plugin.name) != compact(clean_title(window.title)):
+            if not plugin or not plugin.known or not self.database.whole(plugin, window.title):
                 return ("Shaping a sound", None) if window.window_class == daw.spec.sound_class else None
         if plugin is None or not (plugin.known or (sure and self.config.show_unknown_plugins)):
             return None

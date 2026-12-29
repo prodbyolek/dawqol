@@ -23,6 +23,8 @@ _LATIN = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+|#")
 # The same with the capitals and small letters of all alphabets that have them. Other letters, like Japanese ones, are a word together
 _BIG, _SMALL = (ascii + "".join(filter(kind, map(chr, range(0x80, 0x2000)))) for ascii, kind in (("A-Z", str.isupper), ("a-z", str.islower)))
 _TOKEN = re.compile(rf"[{_BIG}]+(?=[{_BIG}][{_SMALL}])|[{_BIG}]?[{_SMALL}]+|[{_BIG}]+|\d+|#|[^\W\d_{_BIG}{_SMALL}]+")
+OWN = "dawqol own"  # the makers in dawqol.com's list for plugins with a name that somebody gave them, like "dawqol own 1 Image-Line"
+_NOT_HOSTED = re.compile(rf"{re.escape(OWN)} \d+(?: Image-Line)?")  # such a maker for one of FL Studio's own plugins, or for a name no list knows
 
 
 @dataclass(frozen=True)
@@ -48,6 +50,11 @@ def compact(text: str) -> str:
     return "".join(tokenize(text))
 
 
+def _version(word: str) -> bool:
+    """Whether a number behind a plugin's name is its version, like the "4" of "Pro-Q 4". "64" is more often the "x64" of a title."""
+    return word.isdigit() and len(word) <= 2 and word not in ("32", "64")
+
+
 def clean_title(title: str, start: int = 0) -> str:
     """start is where a name with a "/" of its own ends."""
     title = title[:start] + title[start:].split("/", 1)[0]  # Live appends "/Track name"
@@ -67,6 +74,7 @@ class PluginDatabase:
         self.phrases: Dict[str, str] = {}
         self._keywords: Dict[str, str] = {}
         self._names: Dict[str, Plugin] = {}  # compact name -> plugin
+        self._own: Dict[str, str] = {}  # compact name -> the category that somebody gave it
         self._logos: Dict[str, str] = dict(data["logos"])
 
         for category, entry in data["categories"].items():
@@ -89,6 +97,7 @@ class PluginDatabase:
                 continue
             listed = self._names.get(compact(name))
             self._names[compact(name)] = Plugin(name, category, True, listed.maker if listed else "")
+            self._own[compact(name)] = category
         # "KORG Mono/Poly" at the start of a title, or behind its maker
         slashed = sorted((re.escape(name).replace(r"\#", r"\d+") for name in (*names, *(custom or {})) if "/" in name), key=len, reverse=True)
         self._slashed = re.compile(rf"[^/]*(?<![^\W_])(?:{'|'.join(slashed)})(?![^\W_])", re.I)
@@ -109,6 +118,25 @@ class PluginDatabase:
                 return Plugin(cleaned, self._keywords[token], False)
         return Plugin(cleaned, "other", False)
 
+    def whole(self, plugin: Plugin, title: str) -> bool:
+        """Whether the plugin that identify() found is the whole title, for windows that may be named after a sample. No window has
+        the name that somebody gave a plugin (an OWN maker's), so there its other names count too, with or without the version that
+        _search() puts behind them: for FL Studio's own plugins and names that no list knows. FL never opens a hosted plugin in such
+        a window (backends/windows.py _fl_class), so a look on one would only find samples there."""
+        cleaned = clean_title(title)
+        if compact(plugin.name) == compact(cleaned):
+            return True
+        if not _NOT_HOSTED.fullmatch(plugin.maker):
+            return False  # "Choir" is a sample, although the list has it as another name of AVOX CHOIR, with a look on that or not
+        words = tokenize(cleaned)
+        found = self._find(words)
+        if found:
+            return found.name == plugin.name
+        if len(words) < 2:
+            return False
+        found, last = self._find(words[:-1]), words[-1]  # "Fruity Reeverb" and the "2" of FL Studio's window
+        return bool(found) and _version(last) and plugin.name == (found.name if found.name[-1].isdigit() else f"{found.name} {last}")
+
     def _search(self, tokens: List[str], other_letters: bool = False) -> Optional[Plugin]:
         # Longest run of whole words that is a known name, so "OTT" never
         # matches "Bottom" and "Ozone 11 Equalizer" beats "Ozone".
@@ -121,18 +149,22 @@ class PluginDatabase:
                 if not plugin or not self._fits(plugin, tokens[:start], tokens[start:end], tokens[end:]):
                     continue
                 version = tokens[end] if end < len(tokens) else ""
-                if version.isdigit() and len(version) <= 2 and version not in ("32", "64") and not plugin.name[-1].isdigit():
+                if _version(version) and not plugin.name[-1].isdigit():
                     return Plugin(f"{plugin.name} {version}", plugin.category, True, plugin.maker)  # "Pro-Q" + "4"
                 return plugin
         return None
 
     def _find(self, words: List[str]) -> Optional[Plugin]:
-        plugin = self._names.get("".join(words))
-        if plugin:
-            return plugin
-        numbers = [word for word in words if word.isdigit()]
-        plugin = self._names.get("".join("#" if word.isdigit() else word for word in words)) if numbers else None
-        return plugin and Plugin(plugin.name.replace("#", numbers[0]), plugin.category, True, plugin.maker)
+        plugin, number = self._names.get("".join(words)), next((word for word in words if word.isdigit()), "")
+        if not plugin and number:
+            plugin = self._names.get("".join("#" if word.isdigit() else word for word in words))
+        if not plugin:
+            return None
+        # A window can have another name than the list, like "Analog Lab V" for "Analog Lab" and "Ozone 11 Equalizer" for
+        # "Ozone # Equalizer". Somebody's own words are under the list's one, as dawqol.com shows it: there without the "#".
+        name = plugin.name.replace("#", number)
+        own = self._own.get(compact(name)) or self._own.get(compact(plugin.name.replace("#", "")))
+        return Plugin(name, own or plugin.category, True, plugin.maker)
 
     def _fits(self, plugin: Plugin, before: List[str], found: List[str], after: List[str]) -> bool:
         """Names like "Life" and "DeEsser" are ordinary words, so "Acme DeEsser" and "Life Coach" are other plugins."""

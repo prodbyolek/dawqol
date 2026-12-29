@@ -5,11 +5,11 @@ afterwards stays. Live keeps themes in its program folder, and an update of Live
 A Live that can't find its theme changes to its default one and forgets about the other. So everything is
 remembered here as well, put back as soon as it's gone, and worn again if Live was faster.
 
-What the dashboard hears about it is in "report". Its step is "waiting" (why: "closed", "hidden" or "busy"), "working",
-"done" or "failed" (why: "pick" when Live can't be operated and you have to pick the theme yourself, or
-"folder" when its file can't be written).
+What the dashboard hears about it is in "report". Its step is "waiting" (why: "closed", "hidden", "busy", or "allow" while a Mac
+asks its owner whether we may write into Live's folder), "working", "done" or "failed" (why: "pick" when Live can't be operated
+and you have to pick the theme yourself, "folder" when its file can't be written, or "allow" when the owner didn't allow it).
 
-Knows nothing about Windows: backends/live_windows.py finds and operates Live.
+Knows nothing about Windows and Macs: backends/live_windows.py and live_macos.py find and operate Live.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set
 
 from .config import data_dir, put_on_disk
+from .system import download_mark, not_allowed
 
 log = logging.getLogger(__name__)
 
@@ -183,11 +184,6 @@ def held(path: Path) -> bool:
         return False  # it's gone
 
 
-def downloaded(path: Path) -> bool:
-    """Whether it came by a browser. Windows keeps a note about that with the file, also in copies of it. What write() makes never has one."""
-    return os.path.exists(f"{path}:Zone.Identifier")
-
-
 def write(path: Path, text: str) -> None:
     """All at once, so that Live never sees half a file."""
     temporary = path.with_name("dawqol.tmp")
@@ -219,7 +215,9 @@ class Skins:
         # lives: folder -> {"revision": the last one it followed, "by_hand": whether you had to do that yourself,
         #                   "lost": whether the file of what it wears was gone, or needs another name, "worn": the last one of ours that it put on,
         #                   "before": the theme from before ours, "files": name in Live -> fingerprint,
-        #                   "checked": whether "before" was looked at again, which older loaders didn't write down}
+        #                   "checked": whether "before" was looked at again, which older loaders didn't write down,
+        #                   "gone": whether the theme from before was gone after "Back", so that Live may have changed to its default one,
+        #                   "folder": how it's really written, for a Live in another place than usual, which is only found while it's open}
         self._memory: Dict[str, Any] = {"skin": None, "themes": {}, "lives": {}}
         self._held = HELD
         self._remembers = self._remember()
@@ -233,6 +231,7 @@ class Skins:
         self._texts: Dict[tuple, tuple] = {}  # (folder, name) -> what its file is made of, and the result
         self._blocked: set = set()  # folders that can't be written
         self._trouble: set = set()  # and what was logged about them
+        self._refused: set = set()  # the ones among them that a Mac doesn't let us write into
         self._seen: Optional[set] = None  # windows of Live that were open the last time
         self._looked = 0.0
         self._failures = 0
@@ -288,27 +287,32 @@ class Skins:
         if not self._remembers:
             return
         offered, self._offered = self._offered, None
+        before = self._memory["skin"]
         news = offered is not None and self._accept(offered)
         running = dict(self._live.running())
         opened, self._seen = self._seen is None or set(running) - self._seen, set(running)
-        folders = list(dict.fromkeys([*self._live.theme_folders(), *map(self._live.themes_of, running.values())]))
+        known = [] if self._live.ASKS else [notes["folder"] for notes in self._memory["lives"].values() if "folder" in notes]
+        folders = list(dict.fromkeys([*self._live.theme_folders(), *map(self._live.themes_of, running.values()), *map(Path, filter(os.path.isdir, known))]))
         changed = any(listed(folder) != files for folder, files in self._listed.items())
         if news or opened or folders != self._folders or changed or self._more_than_before():
             self._look_into(folders)
-            self._update_files()
+            self._update_files(chosen=news and (not before or before["revision"] != self._memory["skin"]["revision"]))
         skin = self._memory["skin"]
         if not skin:
             return self._tell()
         usable = {folder: self._notes(folder) for folder in self._lives if folder not in self._blocked}
-        for window, exe in running.items():
-            folder = self._live.themes_of(exe)
-            if folder in usable and (usable[folder]["lost"] or usable[folder]["revision"] != skin["revision"]):
-                return self._wear(window, folder)  # with two open, the other one has its turn right after this
-        followed = [notes["by_hand"] for notes in usable.values() if notes["revision"] == skin["revision"]]
+        due = [(window, folder) for window, folder in ((each, self._live.themes_of(exe)) for each, exe in running.items())
+               if folder in usable and (usable[folder]["lost"] or usable[folder]["revision"] != skin["revision"])]
+        if due:  # with two open, the other one has its turn right after this, and one that can't change right now is the last
+            return self._wear(*next((each for each in due[:-1] if not self._live.busy(each[0])), due[-1]))
+        followed = [notes["by_hand"] for folder, notes in ((each, self._notes(each)) for each in self._lives)
+                    if notes["revision"] == skin["revision"] and (folder in usable or not notes["lost"])]
         if followed:  # that's what counts, even when another Live is still closed
             self._tell("failed", "pick") if all(followed) else self._tell("done")
+        elif usable or not self._blocked:
+            self._tell("waiting", "closed")
         else:
-            self._tell("waiting", "closed") if usable or not self._blocked else self._tell("failed", "folder")
+            self._tell("failed", "allow" if self._refused else "folder")
 
     def _accept(self, offered: dict) -> bool:
         """Remember a new choice. Says whether it changes anything."""
@@ -328,15 +332,17 @@ class Skins:
 
     def _more_than_before(self) -> bool:
         """Whether there are themes now in a folder that had none, because that Live was still being installed. Or whether one couldn't be written,
-        because another program had something in it."""
+        because another program had something in it: that only happens on Windows, and a Mac's owner would be asked again."""
         if time.monotonic() - self._looked < LOOK_SECONDS:
             return False
         self._looked = time.monotonic()
-        return bool(self._blocked) or any(templates(folder) for folder in self._folders if folder not in self._lives)
+        return bool(self._blocked and not self._live.ASKS) or any(templates(folder) for folder in self._folders if folder not in self._lives)
 
     def _look_into(self, folders: List[Path]) -> None:
         self._folders = folders
         self._lives = {folder: found for folder, found in ((each, templates(each)) for each in folders) if found}
+        for folder in self._lives:
+            self._notes(folder)["folder"] = str(folder)
         ours = {path_of(folder, name) for folder in self._lives for name in self._notes(folder)["files"]}
         self._listed = {folder: listed(folder) for folder in self._lives}
         names = {path.stem for paths in self._listed.values() for path in paths if path not in ours}
@@ -359,22 +365,22 @@ class Skins:
         if noted == fingerprint(text) or any(self._text(folder, name, themes[each]) == text for each in (alike(name), alike(plain)) if each in themes):
             return True
         if noted:
-            return not downloaded(path)  # or else somebody has put it in the place of ours
+            return not download_mark(str(path))  # or else somebody has put it in the place of ours
         return plain != name and alike(plain) in themes and not notes["before"] and not notes["files"] and self._by_a_loader(folder, name)
 
     def _by_a_loader(self, folder: Path, name: str) -> bool:
         """Whether a loader can have made this theme, when there are no notes about it. Then it's laid out like Live's own, which one from the
-        page isn't in every version of Live, and it didn't come by a browser."""
+        page isn't in every version of Live, and it doesn't have the mark that browsers put on their downloads. Copies of those have it, too."""
         path = path_of(folder, name)
         text = read(path)
-        return MARK in text[:1000] and frame(text) in [frame(each.text) for each in self._lives[folder]] and not downloaded(path)
+        return MARK in text[:1000] and frame(text) in [frame(each.text) for each in self._lives[folder]] and not download_mark(str(path))
 
     def _notes(self, folder: Path) -> dict:
         return self._memory["lives"].setdefault(
             os.path.normcase(folder), {"revision": None, "by_hand": False, "lost": False, "worn": "", "before": "", "files": {}, "checked": True})
 
-    def _update_files(self) -> None:
-        """Every Live gets our themes that it doesn't have yet, and loses the ones that were deleted."""
+    def _update_files(self, chosen: bool = False) -> None:
+        """Every Live gets our themes that it doesn't have yet, and loses the ones that were deleted. chosen: somebody has just picked one."""
         skin = self._memory["skin"]
         for folder in self._lives:
             notes = self._notes(folder)
@@ -384,37 +390,76 @@ class Skins:
                 notes["lost"] = True  # its file is gone, or somebody else's has that name in Live now
             if skin and notes["revision"] != skin["revision"] and notes["worn"] in files and not path_of(folder, notes["worn"]).exists():
                 notes["lost"] = True  # Live changes to its own default one when it starts without it, also when it's back by then
+            if not notes["worn"] and notes["before"] and alike(notes["before"]) not in {*map(alike, DEFAULT), *(alike(shown(path)) for path in self._listed[folder])}:
+                notes["gone"] = True  # the same after "Back", with the theme from before. Nothing of ours needs to go on again
+            believed = folder not in self._refused and any(path_of(folder, name).exists() for name in files)  # so nobody is asked
+            if not self._let_in(folder, chosen):
+                self._refused.add(folder)
+                self._blocked.add(folder)
+                continue
             try:
-                for path in folder.glob(f"*{SPARE}.ask"):
-                    path.unlink()  # left over when something went wrong
-                there = {path.name for path in folder.glob("*.ask")}  # Windows finds a file in any case, but Live shows this one
-                for name, values in self._themes(folder).items():
-                    path, text = path_of(folder, name), self._text(folder, name, values)
-                    if path.name not in there or read(path) != text:
-                        if path.exists() and (held(path) or (MARK not in read(path)[:1000] and not nothing_in(path))):
-                            # Nobody knows whose it is while another program has it. And when nobody could see into it at the look, something
-                            # that isn't from here can have come since. Like a locked folder, it's left alone and looked at again later.
-                            raise OSError(errno.EBUSY, "Another program has it, or it's somebody else's", str(path))
-                        write(path, text)
-                    files[name] = fingerprint(text)
-                if skin and notes["revision"] == skin["revision"] and not notes["lost"]:
-                    self._clear(folder)
+                try:
+                    self._fill(folder)
+                except OSError as error:
+                    if not believed or not not_allowed(error):
+                        raise
+                    self._refused.add(folder)  # it was allowed until the Mac was started again
+                    if not self._let_in(folder, chosen):
+                        raise
+                    self._fill(folder)
             except OSError as error:
                 if str(error) not in self._trouble:  # it's tried again and again
                     log.warning("Can't write into %s (%s)", folder, error)
                 self._trouble.add(str(error))
                 self._blocked.add(folder)
+                if not_allowed(error):
+                    self._refused.add(folder)
         self._save()
+
+    def _let_in(self, folder: Path, chosen: bool) -> bool:
+        """Whether we can write into it. On a Mac somebody has to allow that, and again after every update of Live. They're only asked when they
+        have just picked a theme, or when theirs was there and is gone. Trying it without that would show them a warning."""
+        notes = self._notes(folder)
+        files = notes["files"]
+        there = [name for name in files if path_of(folder, name).exists()]
+        if not self._live.ASKS or not self._memory["themes"] or there and folder not in self._refused:
+            return True
+        if self._memory["skin"]["name"] and (chosen or not there and (files or not notes.get("asked"))):
+            notes["asked"] = True
+            self._tell("waiting", "allow")
+            if self._live.let_in(folder):
+                self._refused.discard(folder)
+                return True
+            if not there:
+                files.clear()  # so nobody is asked again before they pick another one
+        return False
+
+    def _fill(self, folder: Path) -> None:
+        skin, notes = self._memory["skin"], self._notes(folder)
+        for path in folder.glob(f"*{SPARE}.ask"):
+            path.unlink()  # left over when something went wrong
+        there = {path.name for path in folder.glob("*.ask")}  # Windows finds a file in any case, but Live shows this one
+        for name, values in self._themes(folder).items():
+            path, text = path_of(folder, name), self._text(folder, name, values)
+            if path.name not in there or read(path) != text:
+                if path.exists() and (held(path) or (MARK not in read(path)[:1000] and not nothing_in(path))):
+                    # Nobody knows whose it is while another program has it. And when nobody could see into it at the look, something that isn't
+                    # from here can have come since. Like a locked folder, it's left alone and looked at again later.
+                    raise OSError(errno.EBUSY, "Another program has it, or it's somebody else's", str(path))
+                write(path, text)
+            notes["files"][name] = fingerprint(text)
+        if skin and notes["revision"] == skin["revision"] and not notes["lost"]:
+            self._clear(folder)
 
     def _clear(self, folder: Path) -> None:
         """Takes away what was deleted or renamed on dawqol.com. Live changes to its default theme when it can't find
         the one it wears, so that has to wait until it wears the next one."""
         notes, themes = self._notes(folder), self._themes(folder)
-        files, paths = notes["files"], {path_of(folder, name) for name in themes}
+        files, kept = notes["files"], {alike(name) for name in themes}  # the same file, also when only big and small letters differ
         worn = self._names(folder, self._memory["skin"]["name"]) if notes["by_hand"] else []  # maybe still under its old name
         for name in [each for each in files if each not in themes]:
             path = path_of(folder, name)
-            if path not in paths and fingerprint(read(path)) == files[name]:  # or else someone changed it, so it isn't ours any more
+            if alike(name) not in kept and fingerprint(read(path)) == files[name]:  # or else someone changed it, so it isn't ours any more
                 if name in worn:
                     continue
                 path.unlink()
@@ -468,11 +513,14 @@ class Skins:
         theirs = there - {*notes["files"]}
         again = notes["revision"] == skin["revision"]  # only because it was lost, so what you picked since then stays
         try:
-            if skin["name"]:
-                write(path_of(folder, spare), read(path_of(folder, name)))
-            before = self._live.wear(window, name, spare if skin["name"] else "", theirs if again else ())
+            for needed in (skin["name"] and notes["worn"] == name, skin["name"]):  # the second time only when you picked ours yourself
+                if needed:
+                    write(path_of(folder, spare), read(path_of(folder, name)))
+                before = self._live.wear(window, name, spare if needed else "", theirs if again else ())
+                if needed or before != name:
+                    break
             yours = again and before in theirs
-            fell_back = before not in theirs and (again or notes["lost"] or notes["worn"] not in there)  # it didn't find ours
+            fell_back = before not in theirs and (again or notes["lost"] or notes.get("gone") or notes["worn"] and notes["worn"] not in there)  # it didn't find what it wore
             named = {alike(before), alike(OURS.sub("", before))} & {*map(alike, [*skin["keep"], *self._memory["themes"]])}  # like a theme on dawqol.com
             forgotten = (not notes["before"] and named and alike(before) != alike(skin["name"] or "")  # a friend's of this name stays the one from before
                          and self._by_a_loader(folder, before))  # it's from here, by a loader that's gone
@@ -489,6 +537,12 @@ class Skins:
             self._followed(folder, by_hand=True)
         except OSError as error:
             self._failures += 1
+            if not_allowed(error):
+                self._refused.add(folder)
+                if self._failures == 1 and self._let_in(folder, True):
+                    return self._tell("waiting", "busy")
+                self._blocked.add(folder)
+                return self._tell("failed", "allow")
             log.warning("Live didn't change its theme, try %s (%s)", self._failures, error)
             if self._failures < TRIES:
                 return self._tell("waiting", "busy")
@@ -499,7 +553,7 @@ class Skins:
             pass
 
     def _followed(self, folder: Path, by_hand: bool = False) -> None:
-        self._notes(folder).update(revision=self._memory["skin"]["revision"], by_hand=by_hand, lost=False)
+        self._notes(folder).update(revision=self._memory["skin"]["revision"], by_hand=by_hand, lost=False, gone=False)
         self._failures, self._trouble = 0, set()
         try:
             self._clear(folder)
@@ -511,7 +565,7 @@ class Skins:
     def _tell(self, step: str = "", why: str = "") -> None:
         skin = self._memory["skin"] or {"revision": None, "name": ""}
         report = {
-            "lives": [folder.parents[1].name for folder in self._lives], "themes": self._others[:50],
+            "lives": [self._live.name_of(folder) for folder in self._lives], "themes": self._others[:50],
             "revision": skin["revision"], "wearing": skin["name"] or "", "step": step, "why": why,
             "before": next(filter(None, [self._before(folder) for folder in self._lives]), ""),  # each one, so that older notes are all looked at first
         }

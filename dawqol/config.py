@@ -48,6 +48,12 @@ class Config:
     # The plugin and action lists from dawqol.com. Empty means the built-in ones.
     plugins: Dict[str, Any] = field(default_factory=dict)
     actions: Dict[str, Any] = field(default_factory=dict)
+    # Audio Monitor's own keys, {"show": "Ctrl+Alt+KeyM"}. The loader sets them from Audio Monitor's settings (monitor_host.py), the server's
+    # settings never do
+    monitor_shortcuts: Dict[str, str] = field(default_factory=dict)
+
+
+OWN = ("monitor_shortcuts",)  # what read_config never takes from the server or the file
 
 
 def data_dir() -> Path:
@@ -68,6 +74,8 @@ def read_config(data: Any) -> Config:
         return Config()
     defaults, valid = asdict(Config()), {}
     for f in fields(Config):
+        if f.name in OWN:
+            continue
         expected = (int, float) if f.name == "hold_seconds" else type(defaults[f.name])
         if isinstance(data.get(f.name), expected):
             valid[f.name] = data[f.name]
@@ -94,7 +102,7 @@ def load_config(path: Optional[Path] = None, otherwise: Optional[Config] = Confi
 
 
 def forget_config(path: Optional[Path] = None) -> None:
-    """The settings, but not the file: it tells that somebody has logged in here before (Loader.start)."""
+    """Somebody else may have logged in. The file stays, without settings: it tells that this computer had a login before (Loader.start)."""
     path = path or config_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("null", encoding="utf-8")

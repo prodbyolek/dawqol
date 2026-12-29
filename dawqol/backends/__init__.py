@@ -12,37 +12,44 @@ class Window:
     pid: int
     title: str
     exe: str  # full path when readable, otherwise the process name
-    window_class: str = ""  # Windows only
+    window_class: str = ""  # as Windows calls it, on a Mac too
     focused: bool = False
     area: int = 0
     embedded: bool = False  # lives inside another window (FL Studio plugins)
+    handle: int = 0  # Windows' name for it
 
 
 def get_shortcut_keys():
-    """What presses shortcuts, or None where that isn't possible yet."""
-    if sys.platform != "win32":
+    """What presses shortcuts, or None where that isn't possible."""
+    if sys.platform == "win32":
+        from .keys_windows import ShortcutKeys
+    elif sys.platform == "darwin":
+        from .keys_macos import ShortcutKeys
+    else:
         return None
-    from .keys_windows import ShortcutKeys
-
     return ShortcutKeys()
 
 
 def get_live():
-    """What finds and operates Ableton Live, or None where that isn't possible yet."""
-    if sys.platform != "win32":
+    """What finds and operates Ableton Live, or None where that isn't possible."""
+    if sys.platform == "win32":
+        from . import live_windows as live
+    elif sys.platform == "darwin":
+        from . import live_macos as live
+    else:
         return None
-    from . import live_windows
-
-    return live_windows
+    return live
 
 
 def get_fl():
-    """What finds and operates FL Studio's themes, or None where that isn't possible yet."""
-    if sys.platform != "win32":
+    """What finds and operates FL Studio's themes, or None where that isn't possible."""
+    if sys.platform == "win32":
+        from . import fl_windows as fl
+    elif sys.platform == "darwin":
+        from . import fl_macos as fl
+    else:
         return None
-    from . import fl_windows
-
-    return fl_windows
+    return fl
 
 
 def get_window_lister() -> Callable[[], List[Window]]:

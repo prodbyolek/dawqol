@@ -200,5 +200,41 @@ class FirstSettingsTests(unittest.TestCase):
         return self.loader._status.setText.call_args.args[0]
 
 
+class LookTests(unittest.TestCase):
+    def test_every_headline_has_its_picture(self):
+        """They're drawn from login.png: a new text needs a new picture (tools/make_login.py)."""
+        QApplication.instance() or QApplication([])
+        window = app.LoginWindow()
+        scene = window._scene.toImage()
+        self.assertEqual(scene.width(), 2 * app.WIDTH)
+        for show in (window.show_login, window.show_waiting):
+            show()
+            top = 2 * app.Headline.PLACES[window.title.text()]
+            self.assertGreaterEqual(scene.height(), top + 96)
+            self.assertTrue(any(scene.pixelColor(x, top + 46).alpha() for x in range(0, 400, 2)), window.title.text())
+
+
+class PartsTests(unittest.TestCase):
+    PRETENDED = ("Engine", "DiscordPresence", "Downloads", "Telegram", "Folders", "Cleaner", "Skins", "FlSkins", "MonitorHost", "Plugin", "get_live", "get_fl", "get_shortcut_keys", "get_window_lister")
+
+    def test_the_cleaner_knows_what_came_in_on_the_file_managers_page(self):
+        """What came from the internet opens only by hand there too, also on a stick that keeps no such marks."""
+        qt = QApplication.instance() or QApplication([])
+        with mock.patch.multiple(app, **{name: mock.DEFAULT for name in self.PRETENDED}) as made:
+            loader = app.Loader(qt, has_tray=False)
+        self.assertEqual(made["Cleaner"].call_args.kwargs["came_in"], loader.folders.came_in)
+
+
+class UpdateTests(unittest.TestCase):
+    def test_an_update_waits_for_the_cleaner_the_file_manager_and_the_meters(self):
+        """The new version closes this one, whatever it's doing."""
+        loader = mock.MagicMock()
+        with mock.patch.object(app, "Link"), mock.patch.object(app, "load_config"), mock.patch.object(app, "Updater") as updater:
+            app.Loader._connect(loader, "token")
+        for cleaning, moving, listening in ((False, False, False), (True, False, False), (False, True, False), (False, False, True)):
+            loader.cleaner.busy, loader.folders.busy, loader.monitor.busy = cleaning, moving, listening
+            self.assertIs(updater.call_args[0][1](), cleaning or moving or listening)
+
+
 if __name__ == "__main__":
     unittest.main()

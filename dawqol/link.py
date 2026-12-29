@@ -70,6 +70,14 @@ class Link:
         skins=None,
         fl_skins=None,
         telegram=None,
+        downloads=None,
+        folders=None,
+        cleaner=None,
+        permission=None,
+        monitor=None,
+        catcher=None,
+        installs=None,
+        stats=None,
     ):
         self._token = token
         self._config = config
@@ -91,7 +99,36 @@ class Link:
         if telegram:
             telegram.on_change = lambda: self._call(lambda: self._changed.set())
             telegram.tell = lambda message: self._call(lambda: self._answer(message))
+        self._downloads = downloads
+        if downloads:
+            downloads.on_change = lambda: self._call(lambda: self._songs_changed.set())
+        self._folders = folders
+        if folders:
+            folders.on_change = lambda: self._call(lambda: self._folders_changed.set())
+            folders.tell = lambda message: self._call(lambda: self._answer(message))
+            folders.hurry = lambda message: self._call(lambda: self._replies.put_nowait(message))
+        self._cleaner = cleaner
+        if cleaner:
+            cleaner.on_change = lambda: self._call(lambda: self._cleaner_changed.set())
+            cleaner.tell = lambda message: self._call(lambda: self._replies.put_nowait(message))
+        self._permission = permission
+        self._monitor = monitor
+        if monitor:
+            monitor.on_change = lambda: self._call(lambda: self._changed.set())
+            monitor.tell = lambda message: self._call(lambda: self._answer(message))
+            monitor.hurry = lambda message: self._call(lambda: self._replies.put_nowait(message))  # Recents, to the page that asked
+        self._catcher = catcher  # Catch plugin, for the Discord page
+        if catcher:
+            catcher.tell = lambda message: self._call(lambda: self._answer(message))
+        self._installs = installs  # Your DAWs (dawqol/installs.py)
+        if installs:
+            installs.on_change = lambda: self._call(lambda: self._changed.set())
+            installs.tell = lambda message: self._call(lambda: self._answer(message))
+        self._stats = stats  # the DAW stats for the profile
+        if stats:
+            stats.on_change = lambda: self._call(lambda: self._stats_changed.set())
         self._answers: List[dict] = []
+        self._mistakes: set = set()  # what ended a connection from in here, each logged once
         self._state = LinkState("connecting")
         self._engine = EngineState()
         self._loop: Optional[asyncio.AbstractEventLoop] = None
@@ -118,6 +155,22 @@ class Link:
 
         self._call(note)
 
+    def hand_over(self) -> None:
+        """Somebody logged out, but Telegram can keep this connection open for minutes. The songs, the folders, the Cleaner
+        and Audio Monitor are the next one's from now on, so nothing that this person's pages still ask for reaches them."""
+        def leave():
+            downloads, self._downloads = self._downloads, None
+            if downloads:
+                downloads.clear()  # also what came in until now
+            self._folders = self._cleaner = self._monitor = None
+            self._catcher = None
+            self._installs = None  # Your DAWs too: neither this person's pages nor the next one's hear what the other asked
+            self._stats = None
+            self._songs_changed.set()
+            self._changed.set()
+
+        self._call(leave)
+
     def _call(self, action: Callable[[], None]) -> None:
         try:
             self._loop.call_soon_threadsafe(action)
@@ -128,7 +181,10 @@ class Link:
 
     async def _run(self) -> None:
         self._loop = asyncio.get_running_loop()
-        self._changed, self._stop = asyncio.Event(), asyncio.Event()
+        self._changed, self._songs_changed, self._stop = asyncio.Event(), asyncio.Event(), asyncio.Event()
+        self._folders_changed, self._cleaner_changed = asyncio.Event(), asyncio.Event()
+        self._replies: asyncio.Queue = asyncio.Queue()  # to what a page asked the Cleaner, or the File manager in a hurry
+        self._stats_changed = asyncio.Event()
         self._ready.set()
         failures = 0
         while not self._stop.is_set():
@@ -159,12 +215,24 @@ class Link:
                 self._url,
                 additional_headers={"Authorization": f"Bearer {self._token}"},
                 user_agent_header=USER_AGENT,
+                compression=None,  # dawqol.com would do that work for each part of a file that somebody drops on the File manager's page
                 ssl=tls() if self._url.startswith("wss:") else None,
                 open_timeout=15,
                 close_timeout=2,
                 **proxy_for(self._url),
             ) as socket:
-                tasks = [asyncio.ensure_future(job) for job in (self._receive(socket), self._send(socket), self._stop.wait())]
+                jobs = [self._receive(socket), self._send(socket), self._stop.wait()]
+                if self._downloads:
+                    jobs.append(self._send_songs(socket))
+                if self._folders:
+                    jobs.append(self._send_folders(socket))
+                if self._cleaner:
+                    jobs.append(self._send_cleaner(socket))
+                if self._folders or self._cleaner or self._monitor:  # Recents are answers that somebody waits for too
+                    jobs.append(self._send_replies(socket))
+                if self._stats:
+                    jobs.append(self._send_stats(socket))
+                tasks = [asyncio.ensure_future(job) for job in jobs]
                 try:
                     await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
                     if self._stop.is_set() and self._logging_out:
@@ -173,7 +241,10 @@ class Link:
                 finally:
                     for task in tasks:
                         task.cancel()
-                    await asyncio.gather(*tasks, return_exceptions=True)
+                    for ended in await asyncio.gather(*tasks, return_exceptions=True):
+                        if isinstance(ended, Exception) and repr(ended) not in self._mistakes:  # it can come again with every connection
+                            self._mistakes.add(repr(ended))
+                            log.error("A mistake in here ended the connection to dawqol.com", exc_info=ended)
             code = socket.close_code
         except InvalidStatus as error:
             code = {401: LOGGED_OUT, 403: NOT_APPROVED}.get(error.response.status_code)
@@ -214,6 +285,26 @@ class Link:
             self._telegram.offer(message.get("telegram"))
         if kind == "telegram" and self._telegram:
             self._telegram.command(message)
+        if kind == "download" and self._downloads:
+            self._downloads.command(message)
+        if kind == "welcome" and self._folders:
+            self._folders.use(message.get("person"), self._token)  # a dawqol.com from before the File manager doesn't say
+        if kind == "files" and self._folders:
+            self._folders.command(message)
+        if kind == "welcome" and self._cleaner:
+            self._cleaner.use(message.get("person"))
+        if kind == "clean" and self._cleaner:
+            self._cleaner.command(message)
+        if kind == "welcome" and self._monitor:
+            self._monitor.use(message.get("person"))  # whose Recents
+            self._monitor.offer(message.get("monitor"))  # a dawqol.com from before Audio Monitor doesn't say
+        if kind == "monitor" and self._monitor:
+            if "do" in message:
+                self._monitor.command(message)
+            elif "monitor" in message:
+                self._monitor.offer(message["monitor"])
+        if kind == "allow" and self._permission:
+            self._permission.ask(message.get("keys") is True)
         if kind == "read" and self._skins:
             self._answers.append({"type": "theme", "name": message["name"], "text": self._skins.read(message["name"])})
             self._changed.set()
@@ -222,12 +313,26 @@ class Link:
                 self._autostart.set_enabled(message["on"] is True)
             finally:
                 self._changed.set()  # the dashboard shows what really happened
+        if kind == "plugins" and self._catcher:
+            self._catcher.command(message)
+        if kind == "daw" and self._installs:
+            self._installs.command(message)
+        if kind == "welcome" and self._stats:
+            self._stats.use(message.get("person"))
+            self._stats.offer(message.get("stats"))
+            self._stats_changed.set()  # a new connection gets all of them again
+        if kind == "stats" and self._stats and "stats" in message:
+            self._stats.offer(message["stats"])
+            self._stats_changed.set()
+            self._changed.set()  # whether it records is in the state
 
     def _answer(self, message: dict) -> None:
         self._answers.append(message)
         self._changed.set()
 
     async def _send(self, socket) -> None:
+        # Where the meters were pulled before this connection: the host says it again once it knows what dawqol.com has, and maybe a newer one
+        self._answers = [message for message in self._answers if message["type"] != "monitor"]
         self._changed.set()
         try:
             while True:
@@ -240,6 +345,69 @@ class Link:
         except ConnectionClosed:
             pass
 
+    async def _send_songs(self, socket) -> None:
+        """Apart from the rest: while a song is on its way this changes several times a second."""
+        self._songs_changed.set()
+        try:
+            while True:
+                await self._songs_changed.wait()
+                self._songs_changed.clear()
+                songs, got = (self._downloads.songs, self._downloads.got) if self._downloads else ([], [])
+                said = json.dumps({"type": "downloads", "songs": songs, "got": got}, ensure_ascii=False)  # or a long list of Japanese songs wouldn't fit
+                await socket.send(said.encode("utf-8", "replace").decode("utf-8"))
+                await asyncio.sleep(CALM_SECONDS)
+        except ConnectionClosed:
+            pass
+
+    async def _send_folders(self, socket) -> None:
+        """What's in the File manager's locations, while a page is open that shows it."""
+        try:
+            while True:
+                await self._folders_changed.wait()
+                self._folders_changed.clear()
+                overview = self._folders and self._folders.overview
+                if overview:
+                    await socket.send(json.dumps(overview))
+                await asyncio.sleep(CALM_SECONDS)
+        except ConnectionClosed:
+            pass
+
+    async def _send_cleaner(self, socket) -> None:
+        """What the Cleaner found and is doing, while a page is open that shows it."""
+        try:
+            while True:
+                await self._cleaner_changed.wait()
+                self._cleaner_changed.clear()
+                overview = self._cleaner and self._cleaner.overview
+                if overview:
+                    await socket.send(json.dumps(overview))
+                await asyncio.sleep(CALM_SECONDS)
+        except ConnectionClosed:
+            pass
+
+    async def _send_replies(self, socket) -> None:
+        """Without a pause: somebody waits for each of them, and a list takes several questions in a row."""
+        try:
+            while True:
+                await socket.send(json.dumps(await self._replies.get()))
+        except ConnectionClosed:
+            pass
+
+    async def _send_stats(self, socket) -> None:
+        """The DAW stats: once the welcome said whose they are and what may go, all of them, and after that what's new."""
+        everything = True
+        try:
+            while True:
+                await self._stats_changed.wait()
+                self._stats_changed.clear()
+                if self._stats and self._state.kind == "online":
+                    for message in self._stats.unsent(everything):
+                        await socket.send(json.dumps(message))
+                    everything = False
+                await asyncio.sleep(CALM_SECONDS)
+        except ConnectionClosed:
+            pass
+
     def _report(self) -> dict:
         status = self._engine.status
         return {
@@ -248,11 +416,19 @@ class Link:
             "updates": bool(self._updater and self._updater.works),
             "autostart": self._autostart.is_enabled() if self._autostart.available() else None,
             "discord": self._engine.connected,
-            "shortcuts": {"blocked": self._keys.blocked, "labels": self._keys.labels} if self._keys else None,
+            "allowed": self._permission.has if self._permission else None,
+            "shortcuts": {"blocked": self._keys.blocked, "labels": self._keys.labels, "keyboard": self._keys.hints} if self._keys else None,
             "skins": self._skins.report if self._skins else None,
             "fl_skins": self._fl_skins.report if self._fl_skins else None,
             "telegram": self._telegram.report if self._telegram else None,
+            "downloads": bool(self._downloads),
+            "folders": bool(self._folders),
+            "cleaner": bool(self._cleaner),
+            "monitor": self._monitor.overview() if self._monitor else None,
             "status": asdict(status) if status else None,
+            "catch": bool(self._catcher),
+            **({"daws": self._installs.report} if self._installs else {}),
+            "stats": self._stats.overview() if self._stats else None,
         }
 
     def _show(self, state: LinkState) -> None:

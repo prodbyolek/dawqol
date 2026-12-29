@@ -1,10 +1,14 @@
-"""Keeps this computer's dawqol login, and its Telegram login for Auto-send. On Windows only this Windows user can
-decrypt them."""
+"""Keeps this computer's dawqol login, and its Telegram login for Send. On Windows only this Windows user can
+decrypt them. On a Mac they're as they are, in files that nobody else on it may open, and with the Mac they're from: copied to
+another Mac by Migration Assistant or a backup, they're of no use there, as on Windows. Else both Macs would throw each other out."""
 
 from __future__ import annotations
 
+import functools
 import logging
 import os
+import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Optional
@@ -12,6 +16,18 @@ from typing import Optional
 from .config import data_dir, put_on_disk
 
 log = logging.getLogger(__name__)
+MAC_MARK = b"from the Mac "  # how a Mac's files start, followed by the Mac they're from and a line break
+
+
+@functools.lru_cache(maxsize=1)
+def this_mac() -> str:
+    """The Mac's own number (its hardware UUID), which Migration Assistant and backups don't take along. Empty when macOS doesn't say."""
+    try:
+        said = subprocess.run(["/usr/sbin/ioreg", "-rd1", "-c", "IOPlatformExpertDevice"], stdin=subprocess.DEVNULL, capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    found = re.search(rb'"IOPlatformUUID" = "([0-9A-Fa-f-]{36})"', said.stdout)
+    return found.group(1).decode().upper() if found else ""
 
 
 def _path(name: str) -> Path:
@@ -44,6 +60,8 @@ def _windows_crypt(function: str, data: bytes) -> bytes:
 def save_secret(name: str, data: bytes) -> None:
     if sys.platform == "win32":
         data = _windows_crypt("CryptProtectData", data)
+    elif sys.platform == "darwin":
+        data = MAC_MARK + this_mac().encode() + b"\n" + data
     path = _path(name)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
@@ -59,6 +77,10 @@ def load_secret(name: str) -> Optional[bytes]:
         data = _path(name).read_bytes()
         if sys.platform == "win32":
             data = _windows_crypt("CryptUnprotectData", data)
+        elif sys.platform == "darwin" and data.startswith(MAC_MARK):
+            mac, _, data = data[len(MAC_MARK):].partition(b"\n")
+            if mac and this_mac() and mac.decode("ascii", "replace") != this_mac():
+                raise ValueError("it came from another Mac")
         return data or None
     except FileNotFoundError:
         return None

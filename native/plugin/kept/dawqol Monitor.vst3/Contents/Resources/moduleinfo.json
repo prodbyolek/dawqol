@@ -1,0 +1,31 @@
+{
+  "Name": "dawqol Monitor",
+  "Version": "1.0.0",
+  "Factory Info": {
+    "Vendor": "dawqol",
+    "URL": "https://dawqol.com",
+    "E-Mail": "",
+    "Flags": {
+      "Unicode": true,
+      "Classes Discardable": false,
+      "Component Non Discardable": false
+    }
+  },
+  "Classes": [
+    {
+      "CID": "3B1E8680768A4A348B39E80138C8372A",
+      "Category": "Audio Module Class",
+      "Name": "dawqol Monitor",
+      "Vendor": "dawqol",
+      "Version": "1.0.0",
+      "SDKVersion": "VST 3.8.1",
+      "Sub Categories": [
+        "Fx",
+        "Analyzer"
+      ],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": []
+    }
+  ]
+}
